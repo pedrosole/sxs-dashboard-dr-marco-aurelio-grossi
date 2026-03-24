@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SXS Intel — Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080c;
+    --bg-card: #111118;
+    --bg-card-alt: #1a1a24;
+    --bg-hover: #1e1e2a;
+    --border: #2a2a38;
+    --border-active: #ff8c00;
+    --text: #f0ece4;
+    --text-muted: #8a8694;
+    --text-dim: #5a566a;
+    --orange: #ff8c00;
+    --orange-light: #ffaa40;
+    --orange-glow: #ff8c0030;
+    --orange-dim: #ff8c0018;
+    --green: #34d399;
+    --green-dim: #34d39920;
+    --yellow: #fbbf24;
+    --yellow-dim: #fbbf2420;
+    --red: #f87171;
+    --red-dim: #f8717120;
+    --blue: #60a5fa;
+    --blue-dim: #60a5fa20;
+    --purple: #a78bfa;
+    --purple-dim: #a78bfa20;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* === NAV === */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(8,8,12,0.92); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px; height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-brand { display:flex; align-items:center; gap:10px; }
+  .nav-brand .logo {
+    width:32px; height:32px; border-radius:8px;
+    background: linear-gradient(135deg, var(--orange), var(--orange-light));
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:12px; color:#000;
+  }
+  .nav-brand span { font-weight:700; font-size:15px; }
+  .nav-brand .tag {
+    font-size:10px; color:var(--orange); background:var(--orange-dim);
+    padding:3px 10px; border-radius:20px; font-weight:600;
+  }
+  .nav-tabs { display:flex; gap:2px; }
+  .nav-tabs button {
+    background:none; border:none; color:var(--text-muted); font-size:12px;
+    font-weight:500; padding:8px 14px; border-radius:6px; cursor:pointer;
+    font-family:inherit; transition: all 0.2s;
+  }
+  .nav-tabs button:hover, .nav-tabs button.active {
+    color:var(--text); background:var(--bg-card-alt);
+  }
+  .nav-tabs button.active { color:var(--orange); }
+  .nav-actions { display:flex; gap:8px; align-items:center; }
+  .btn {
+    padding:8px 16px; border-radius:8px; font-size:12px; font-weight:600;
+    border:none; cursor:pointer; font-family:inherit; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--orange); color:#000; }
+  .btn-primary:hover { background: var(--orange-light); }
+  .btn-outline { background: transparent; color:var(--orange); border:1px solid var(--orange); text-decoration:none; }
+
+  /* === HERO === */
+  .hero {
+    margin-top:60px; padding:60px 32px 48px;
+    position:relative; overflow:hidden;
+  }
+  .hero::before {
+    content:''; position:absolute; top:-300px; left:50%; transform:translateX(-50%);
+    width:700px; height:700px;
+    background:radial-gradient(circle, var(--orange-glow), transparent 70%);
+    pointer-events:none;
+  }
+  .hero-content { max-width:1200px; margin:0 auto; position:relative; z-index:1; }
+  .hero-label {
+    font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:2px;
+    color:var(--orange); margin-bottom:12px;
+  }
+  .hero h1 {
+    font-size:42px; font-weight:800; letter-spacing:-1.5px; line-height:1.1; margin-bottom:10px;
+    background:linear-gradient(135deg, var(--text), var(--orange-light));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .hero-sub { font-size:16px; color:var(--text-muted); max-width:600px; margin-bottom:8px; }
+  .hero-meta { display:flex; gap:20px; flex-wrap:wrap; margin-top:16px; }
+  .hero-meta-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); }
+  .hero-meta-item .dot { width:6px; height:6px; border-radius:50%; background:var(--orange); box-shadow:0 0 8px var(--orange); }
+
+  /* === CONTAINER === */
+  .container { max-width:1200px; margin:0 auto; padding:0 32px; }
+
+  /* === SECTION === */
+  .section { padding:48px 0; }
+  .section-alt { background:var(--bg-card); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .section-header { margin-bottom:28px; }
+  .section-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--orange); margin-bottom:6px; }
+  .section-title { font-size:24px; font-weight:700; letter-spacing:-0.3px; }
+
+  /* === VERDICT BAR === */
+  .verdict-bar {
+    background:linear-gradient(135deg,#0a2a0a,#0a200a);
+    border:1px solid #1a4a1a; border-radius:var(--radius);
+    padding:16px 24px; display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .verdict-bar .label { font-size:13px; color:var(--green); font-weight:600; }
+  .verdict-bar .stats { display:flex; gap:16px; }
+  .verdict-bar .stat { font-size:12px; color:var(--text-muted); }
+  .verdict-bar .stat b { color:var(--text); }
+
+  /* === SCORE CARDS === */
+  .score-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:32px; }
+  .score-card {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:24px 20px; transition: all 0.3s;
+  }
+  .score-card:hover { border-color:var(--orange); transform:translateY(-2px); box-shadow:0 0 24px var(--orange-glow); }
+  .score-card.main { background:linear-gradient(135deg, #1a1510, #1e1812); border-color:var(--orange); }
+  .score-card .sc-label { font-size:11px; font-weight:500; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; }
+  .score-card .sc-val { font-size:42px; font-weight:800; letter-spacing:-2px; line-height:1; margin-bottom:6px; }
+  .score-card .sc-val small { font-size:18px; color:var(--text-dim); font-weight:400; }
+  .badge { display:inline-block; font-size:10px; font-weight:700; padding:3px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px; }
+  .badge-low { background:var(--red-dim); color:var(--red); }
+  .badge-mod { background:var(--yellow-dim); color:var(--yellow); }
+  .badge-bom { background:var(--green-dim); color:var(--green); }
+  .badge-green { background:var(--green-dim); color:var(--green); }
+  .badge-yellow { background:var(--yellow-dim); color:var(--yellow); }
+  .badge-blue { background:var(--blue-dim); color:var(--blue); }
+  .badge-purple { background:var(--purple-dim); color:var(--purple); }
+  .badge-orange { background:var(--orange-dim); color:var(--orange); }
+  .badge-red { background:var(--red-dim); color:var(--red); }
+  .sc-bar { margin-top:14px; height:3px; background:var(--bg-card-alt); border-radius:2px; overflow:hidden; }
+  .sc-bar-fill { height:100%; border-radius:2px; }
+
+  /* === CHARTS === */
+  .charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .chart-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
+  .chart-card h3 { font-size:14px; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .chart-icon { width:26px; height:26px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; }
+
+  /* === TABLES === */
+  .tbl { width:100%; border-collapse:separate; border-spacing:0; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+  .tbl th { background:var(--bg-card-alt); padding:12px 16px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); text-align:left; border-bottom:1px solid var(--border); }
+  .tbl td { padding:12px 16px; font-size:12px; border-bottom:1px solid var(--border); }
+  .tbl tr:last-child td { border-bottom:none; }
+  .tbl tr:hover td { background:var(--bg-hover); }
+  .tbl .hl { color:var(--orange); font-weight:600; }
+  .fbar { display:flex; align-items:center; gap:8px; }
+  .fbar .bar { height:5px; border-radius:3px; }
+
+  /* === VOICE === */
+  .voice-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .voice-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+  .voice-card h4 { font-size:12px; font-weight:600; margin-bottom:12px; }
+  .tags { display:flex; flex-wrap:wrap; gap:5px; }
+  .t { font-size:10px; font-weight:500; padding:4px 10px; border-radius:16px; }
+  .t-do { background:var(--green-dim); color:var(--green); }
+  .t-dont { background:var(--red-dim); color:var(--red); }
+  .t-word { background:var(--orange-dim); color:var(--orange); }
+
+  /* === AUDIENCE === */
+  .aud-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .aud-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:24px 20px; }
+  .aud-card .aud-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--orange); margin-bottom:6px; }
+  .aud-card h4 { font-size:15px; font-weight:700; margin-bottom:8px; }
+  .aud-card p { font-size:12px; color:var(--text-muted); line-height:1.5; }
+  .aud-card .trigger { margin-top:10px; font-size:11px; padding:6px 10px; background:var(--orange-dim); border-radius:var(--radius-sm); color:var(--orange); }
+  .aud-card .channel { margin-top:10px; font-size:11px; font-weight:600; color:var(--green); }
+
+  /* === GAPS === */
+  .gaps-wrap { display:grid; grid-template-columns:1fr 1fr; gap:32px; }
+  .gap-list { display:flex; flex-direction:column; gap:6px; }
+  .gap-item {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:12px 16px; display:flex; align-items:flex-start; gap:10px; font-size:12px;
+  }
+  .gap-icon { width:28px; height:28px; min-width:28px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+  .gap-content { flex:1; }
+  .gap-content .title { font-size:13px; font-weight:600; }
+  .gap-content .impact { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .gap-content .solution { font-size:11px; color:var(--green); margin-top:2px; }
+
+  /* === PILLARS === */
+  .pillars-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .pillar-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; border-top:3px solid var(--orange); }
+  .pillar-card h4 { font-size:13px; font-weight:600; margin-bottom:8px; }
+  .pillar-card p { font-size:11px; color:var(--text-muted); margin-bottom:10px; }
+
+  /* === KPI === */
+  .kpi-item { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--border); font-size:13px; }
+  .kpi-item:last-child { border:none; }
+  .kpi-item .target { color:var(--orange); font-weight:700; }
+  .kpi-item .baseline { color:var(--text-muted); font-size:12px; }
+
+  /* === CALENDAR === */
+  .cal-tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .cal-tabs button {
+    padding:8px 20px; border-radius:8px; font-size:12px; font-weight:600;
+    border:1px solid var(--border); background:var(--bg-card); color:var(--text-muted);
+    cursor:pointer; font-family:inherit; transition:all 0.2s;
+  }
+  .cal-tabs button.active { border-color:var(--orange); color:var(--orange); background:var(--orange-dim); }
+
+  .cal-content { display:none; }
+  .cal-content.active { display:block; }
+
+  .story-card {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; margin-bottom:10px;
+  }
+  .story-card h4 { font-size:14px; font-weight:600; margin-bottom:4px; }
+  .story-card .story-freq { font-size:11px; color:var(--orange); margin-bottom:10px; }
+  .story-week { font-size:12px; color:var(--text-muted); margin-bottom:6px; line-height:1.6; }
+  .story-week strong { color:var(--text); }
+
+  .blog-card {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; border-left:3px solid var(--green);
+  }
+
+  .post-card {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; margin-bottom:10px; transition: all 0.2s;
+  }
+  .post-card:hover { border-color:var(--orange); }
+  .post-card.highlight { border-color:var(--green); background:linear-gradient(135deg, #0a1a0a, #111118); }
+  .post-header { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .post-date { font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; color:var(--orange); min-width:50px; }
+  .post-type {
+    font-size:9px; font-weight:700; padding:3px 8px; border-radius:4px; text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .pt-video { background:#e040fb25; color:#e040fb; }
+  .pt-static { background:var(--blue-dim); color:var(--blue); }
+  .pt-carousel { background:var(--purple-dim); color:var(--purple); }
+  .post-pillar { font-size:10px; color:var(--text-dim); margin-left:auto; }
+  .post-headline { font-size:15px; font-weight:700; margin-bottom:8px; }
+  .post-caption { font-size:12px; color:var(--text-muted); line-height:1.6; white-space:pre-line; }
+  .post-caption.collapsed { max-height:80px; overflow:hidden; position:relative; }
+  .post-caption.collapsed::after {
+    content:''; position:absolute; bottom:0; left:0; right:0; height:40px;
+    background:linear-gradient(transparent, #1a1510);
+  }
+  .post-toggle {
+    background:none; border:none; color:var(--orange); font-size:11px; font-weight:600;
+    cursor:pointer; padding:6px 0; font-family:inherit;
+  }
+  .post-qa { font-size:12px; font-weight:700; margin-left:auto; }
+
+  /* === APPROVAL SYSTEM === */
+  .approval-progress {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px 24px; margin-bottom:24px;
+  }
+  .approval-stats {
+    display:flex; gap:16px; align-items:center; margin-bottom:12px; flex-wrap:wrap;
+  }
+  .approval-stat {
+    font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;
+  }
+  .approval-stat .dot-green { width:8px; height:8px; border-radius:50%; background:var(--green); }
+  .approval-stat .dot-yellow { width:8px; height:8px; border-radius:50%; background:var(--yellow); }
+  .approval-stat .dot-red { width:8px; height:8px; border-radius:50%; background:var(--red); }
+  .approval-bar-outer {
+    width:100%; height:8px; background:var(--bg-card-alt); border-radius:4px; overflow:hidden;
+    display:flex;
+  }
+  .approval-bar-green { height:100%; background:var(--green); transition:width 0.3s; }
+  .approval-bar-red { height:100%; background:var(--red); transition:width 0.3s; }
+  .approval-bar-gray { height:100%; background:var(--border); transition:width 0.3s; }
+
+  .post-approval-actions {
+    display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);
+    align-items:center;
+  }
+  .btn-sm {
+    padding:6px 14px; border-radius:6px; font-size:11px; font-weight:600;
+    border:none; cursor:pointer; font-family:inherit; transition:all 0.2s;
+  }
+  .btn-sm:hover { transform:translateY(-1px); }
+  .btn-approve-sm { background:var(--green); color:#000; }
+  .btn-reject-sm { background:var(--red); color:#fff; }
+  .btn-undo-sm { background:var(--bg-card-alt); color:var(--text-muted); border:1px solid var(--border); }
+  .approved-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:600; color:var(--green);
+    background:var(--green-dim); padding:5px 12px; border-radius:6px;
+  }
+  .rejected-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:600; color:var(--red);
+    background:var(--red-dim); padding:5px 12px; border-radius:6px;
+  }
+
+  /* Rejection modal */
+  .reject-modal-overlay {
+    display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+    background:rgba(0,0,0,0.8); z-index:300; justify-content:center; align-items:center;
+  }
+  .reject-modal-overlay.show { display:flex; }
+  .reject-modal {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:28px; width:440px; max-width:90vw;
+  }
+  .reject-modal h3 { font-size:16px; font-weight:700; margin-bottom:4px; color:var(--red); }
+  .reject-modal p { font-size:12px; color:var(--text-muted); margin-bottom:16px; }
+  .reject-modal textarea {
+    width:100%; min-height:100px; padding:12px; background:var(--bg); border:1px solid var(--border);
+    border-radius:var(--radius-sm); color:var(--text); font-family:inherit; font-size:13px; resize:vertical;
+  }
+  .reject-modal textarea:focus { outline:none; border-color:var(--red); }
+  .reject-modal .modal-actions { display:flex; gap:8px; margin-top:16px; justify-content:flex-end; }
+
+  /* Review overlay (55% rule) */
+  .review-overlay {
+    position:fixed; top:0; left:0; right:0; bottom:0;
+    background:rgba(8,8,12,0.95); z-index:250;
+    display:none; justify-content:center; align-items:center; flex-direction:column;
+    padding:32px; text-align:center;
+  }
+  .review-overlay.show { display:flex; }
+  .review-overlay h2 {
+    font-size:28px; font-weight:800; color:var(--red); margin-bottom:12px;
+    text-transform:uppercase; letter-spacing:2px;
+  }
+  .review-overlay p { font-size:14px; color:var(--text-muted); margin-bottom:24px; max-width:500px; }
+  .review-reasons { text-align:left; max-width:500px; margin-bottom:24px; }
+  .review-reasons .reason-item {
+    padding:10px 14px; background:var(--bg-card); border:1px solid var(--red-dim);
+    border-radius:var(--radius-sm); margin-bottom:6px; font-size:12px;
+    display:flex; gap:8px; align-items:start;
+  }
+  .review-reasons .reason-item .post-ref { color:var(--orange); font-weight:600; min-width:60px; }
+
+  .rejection-reason {
+    margin-top:8px; padding:10px 14px; background:var(--red-dim);
+    border:1px solid var(--red); border-radius:var(--radius-sm);
+    font-size:12px; color:var(--red);
+  }
+  .rejection-reason strong { display:block; font-size:10px; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px; }
+
+  /* Action bar (bottom) */
+  .action-bar {
+    position:fixed; bottom:0; left:0; right:0; z-index:150;
+    background:rgba(8,8,12,0.95); backdrop-filter:blur(20px);
+    border-top:1px solid var(--border); padding:12px 32px;
+    display:none; align-items:center; justify-content:space-between;
+  }
+  .action-bar .info { font-size:12px; color:var(--text-muted); }
+  .action-bar .actions { display:flex; gap:8px; }
+  .btn-send {
+    padding:10px 24px; border-radius:8px; font-size:13px; font-weight:700;
+    border:none; cursor:pointer; font-family:inherit; transition:all 0.2s;
+    background:var(--green); color:#000;
+  }
+  .btn-send:disabled { opacity:0.3; cursor:not-allowed; }
+  .btn-send:not(:disabled):hover { background:#4ade80; transform:translateY(-1px); }
+  .btn-reset {
+    padding:10px 20px; border-radius:8px; font-size:12px; font-weight:600;
+    border:1px solid var(--border); background:transparent; color:var(--text-muted);
+    cursor:pointer; font-family:inherit; transition:all 0.2s;
+  }
+  .btn-reset:hover { border-color:var(--red); color:var(--red); }
+
+  /* === FOOTER === */
+  .footer { border-top:1px solid var(--border); padding:32px; text-align:center; padding-bottom:80px; }
+  .footer .powered { font-size:13px; font-weight:600; color:var(--text-muted); }
+  .footer p { font-size:11px; color:var(--text-dim); margin-top:4px; }
+
+  /* === RESPONSIVE === */
+  @media(max-width:900px) {
+    .score-grid,.charts-grid,.aud-grid,.pillars-grid { grid-template-columns:1fr 1fr; }
+    .voice-grid { grid-template-columns:1fr; }
+    .gaps-wrap { grid-template-columns:1fr; }
+    .hero h1 { font-size:28px; }
+    .nav-tabs { display:none; }
+  }
+  @media(max-width:600px) {
+    .score-grid,.charts-grid,.aud-grid,.pillars-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================ -->
+<!-- DATA BLOCK — Substituir por dados do cliente -->
+<!-- ============================================ -->
+<script>
+const DATA = {"generated":true,"generatedAt":"2026-03-24","client":{"company":"Dr. Marco Aurélio Grossi","slug":"dr-marco-aurelio-grossi","niche":"Médico Saúde Mental / Psiquiatria","city":"Patos de Minas, MG","month":"Abril 2026","channels":["Instagram"],"postCount":12,"split":"6 carrosséis + 6 vídeos"},"scores":{"v1":{"label":"Redes Sociais","score":0},"v2":{"label":"Search e Video","score":48},"v3":{"label":"Blogs e Editorial","score":0},"general":{"label":"Score Geral","score":17},"classification":"Pessimo"},"brandVoice":{"tone":"Humano-Acessível com Autoridade Sutil","dimensions":{"formalidade":5,"acessibilidade":9,"autoridade":7,"humanizacao":9,"urgencia":4},"keywords":["Acolhimento","Qualidade de vida","Cuidado","Bem-estar","Escuta"],"avoid":["Cura","Garantia","Loucura","Doença mental","Transtorno (isolado)"]},"brandVisual":{"palette":{"Principal":"#0d4f4f","Destaque":"#7c9a6e","Secundaria":"#4a90a4","Neutro":"#f5f0eb","Apoio":"#c2785c"},"fonts":{"headings":"Nunito Bold","body":"Inter Regular"},"style":"Limpo e acolhedor com toques de natureza. Visual que respira — muito espaço branco (off-white quente), cores orgânicas que remetem ao interior de Minas. Fotografia com luz natural, tons quentes. Gráficos simples, sem excesso de elementos. Ícones lineares suaves.","rationale":"Paleta baseada nos pilares de conteúdo: teal escuro (confiança/saúde mental), verde-salvia (qualidade de vida/natureza), azul médio (educação/clareza), terracota (humanização/raízes mineiras). O off-white quente como fundo transmite acolhimento sem perder profissionalismo."},"channelAnalysis":[{"channel":"Instagram","status":"Perfil não indexado — construir do zero","strengths":["Nicho em explosão (546K+ afastamentos 2025)","Tom humanizado alinhado com tendências 2026","Zero concorrência B2B local"],"weaknesses":["Presença digital zero","Perfil não indexado nos buscadores","Sem histórico de conteúdo"],"strategy":"Canal primário de construção de marca, confiança e captação B2C/B2B. 12 posts/mês (6C + 6R) + 3 séries de stories semanais. Bio com CRM-MG + link WhatsApp.","priority":"Alta"},{"channel":"Blog","status":"Inexistente — a criar","strengths":["Zero concorrência em SEO local editorial","Voz médica ausente nos blogs de saúde mental"],"weaknesses":["Sem site, sem domínio, sem infraestrutura"],"strategy":"Funil de captação B2B via Google. 4 artigos pilares no mês 1. SEO otimizado para keywords locais e NR-1.","priority":"Alta"},{"channel":"LinkedIn","status":"Não ativo — recomendação Fase 2","strengths":["Canal natural para B2B corporativo"],"weaknesses":["Não priorizado no Mês 1"],"strategy":"Ativar na Fase 2 com perfil profissional + republish dos artigos do blog.","priority":"Baixa"},{"channel":"YouTube","status":"Não ativo — recomendação Fase 2","strengths":["Nicho tem canais fortes como referência"],"weaknesses":["Sem canal criado"],"strategy":"Reutilizar Reels como Shorts + criar vídeos educativos na Fase 2.","priority":"Baixa"}],"competitors":[{"name":"@dramarirosalin","fullName":"Dra. Mariana Rosalin","followers":"31.000","posts":0,"tone":"Técnico-Educativo","relevance":"Líder regional. Foco em ansiedade e depressão. Telemedicina. Site próprio."},{"name":"@drdanielbarrapsiquiatra","fullName":"Dr. Daniel M. Barra","followers":"5.154","posts":0,"tone":"Educativo-Social","relevance":"Posicionamento 'desconstruindo preconceito'. Sem foco B2B."},{"name":"@drfabianomorontepsiquiatra","fullName":"Dr. Fabiano Moronte","followers":"2.757","posts":330,"tone":"Acolhedor-Humanizado","relevance":"Tom mais próximo do Dr. Marco. 17 anos experiência, ABP. Site próprio."},{"name":"@dr.ulissespsiquiatra","fullName":"Dr. Ulisses Brandão","followers":"1.350","posts":0,"tone":"Acadêmico-Discreto","relevance":"Professor UNIPAM. Baixa frequência de publicação."}],"audience":[{"persona":"Luciana — A Gestora de RH Pressionada","age":"32-45","pain":"Não sei como cumprir a NR-1 sem ser apenas um checklist. Preciso de alguém que realmente entenda de saúde mental e fale a língua da empresa.","search":"NR-1 saúde mental empresas, treinamento saúde mental corporativa"},{"persona":"Roberto — O Homem que Resiste","age":"40-55","pain":"Não quero que ninguém saiba que estou indo num psiquiatra. Preciso de alguém que não me julgue e que eu confie.","search":"insônia ansiedade o que fazer, psiquiatra patos de minas"},{"persona":"Carolina — A Mãe Preocupada","age":"35-50","pain":"Tenho medo de que rotular meu filho como 'doente mental' piore tudo. Preciso de alguém que entenda que é a família inteira que sofre.","search":"psiquiatra patos de minas, saúde mental adolescentes"},{"persona":"Fernando — O Diretor que Perde Gente","age":"45-60","pain":"Estou perdendo dinheiro e gente boa. Preciso de um programa sério, não de palestra motivacional de 1 hora.","search":"treinamento saúde mental empresas, custo afastamento burnout"}],"pillars":[{"name":"Acolhimento e Qualidade de Vida","icon":"🤝","weight":"35%","description":"Core da marca. Desmistificação da psiquiatria, humanização do cuidado, qualidade de vida como consequência do autocuidado mental.","topics":["Desmistificação da psiquiatria","Autocuidado mental no dia a dia","Buscar ajuda é coragem","Qualidade de vida e saúde mental integrada","Saúde mental no interior de Minas"]},{"name":"Saúde Mental Corporativa (B2B)","icon":"🏢","weight":"30%","description":"Diferencial ÚNICO na região. NR-1, burnout corporativo, riscos psicossociais, ROI de programas de saúde mental.","topics":["NR-1 e riscos psicossociais","Burnout corporativo: prevenção e gestão","Treinamentos para líderes","Custo dos afastamentos vs investimento","Programa de saúde mental corporativa"]},{"name":"Educação em Saúde Mental","icon":"📚","weight":"20%","description":"Conteúdo educativo sobre condições comuns. Traduzir a psiquiatria para linguagem acessível.","topics":["Ansiedade: sinais, tipos e quando buscar ajuda","Depressão: além da tristeza","TDAH em adultos","Medicação psiquiátrica sem tabu","Insônia e saúde mental"]},{"name":"Bastidores e Presença Local","icon":"📍","weight":"15%","description":"Conexão pessoal com a comunidade de Patos de Minas. Bastidores do consultório, rotina do médico, vida no interior.","topics":["Rotina do consultório","Vida profissional no interior de MG","Comunidade de Patos de Minas","O médico como ser humano"]}],"review":{"verdict":"CONCERNS","percentage":"92%","complianceOAB":"CFM 2.336/2023 — OK (1 issue corrigida)"},"gaps":[{"id":"G1","gap":"Presença digital ZERO — sem site, blog, Google Business, Doctoralia","impact":"Invisível para 100% dos pacientes que buscam 'psiquiatra patos de minas' (500-1K buscas/mês)","solution":"Criar site + blog + Google Business Profile + perfil Doctoralia no mês 1","status":"addressing"},{"id":"G2","gap":"Sem conteúdo em redes sociais — perfil IG não indexado, 0 posts","impact":"Sem conteúdo = sem autoridade digital = sem confiança para pacientes que pesquisam antes de agendar (82%)","solution":"Iniciar produção de conteúdo com 12 posts/mês + stories diários","status":"addressing"},{"id":"G3","gap":"Sem posicionamento B2B — nenhuma página ou material sobre treinamentos corporativos","impact":"O foco B2B é o maior diferencial mas não existe nenhum ativo digital que comunique isso","solution":"Criar página de serviços B2B + landing page + 2 artigos pilar B2B + stories com funil de venda","status":"addressing"},{"id":"G4","gap":"Sem Google Business Profile — concorrentes com ficha ativa e avaliações","impact":"Sem ficha = sem map pack = invisível para buscas locais com intenção transacional","solution":"Criar Google Business Profile verificado com fotos, horários e solicitar avaliações","status":"identified"},{"id":"G5","gap":"Sem Doctoralia — plataforma domina posição 1 na SERP","impact":"Doctoralia é o primeiro resultado orgânico. Concorrentes já estão lá. Ausência = perda de leads","solution":"Criar perfil Doctoralia com foto profissional, especializações e horários","status":"identified"},{"id":"G6","gap":"Sem conteúdo sobre NR-1 — janela regulatória urgente (fiscalização plena em 26/05/2026)","impact":"NR-1 cria demanda obrigatória por serviços de saúde mental corporativa. Poucos guias por médicos.","solution":"Publicar artigo pilar NR-1 + série de reels sobre NR-1 no mês 1","status":"addressing"}],"opportunities":[{"id":"O1","opp":"SEO Local sem concorrência forte — 'psiquiatra patos de minas' (500-1K buscas/mês) tem KD baixo","potential":"MUITO ALTO","timeline":"Médio prazo (3-6 meses)"},{"id":"O2","opp":"Único psiquiatra com foco B2B na cidade — nenhum concorrente local atua em saúde mental corporativa","potential":"MUITO ALTO","timeline":"Curto prazo (já neste ciclo)"},{"id":"O3","opp":"Voz médica ausente no conteúdo editorial — blogs dominados por plataformas e ONGs","potential":"ALTO","timeline":"Médio prazo (3-6 meses)"},{"id":"O4","opp":"NR-1: janela de oportunidade temporal — fiscalização plena inicia 26/05/2026","potential":"MUITO ALTO","timeline":"Curto prazo (URGENTE)"},{"id":"O5","opp":"MG é 2o estado em afastamentos por saúde mental (83.321) — dado local poderoso para B2B","potential":"ALTO","timeline":"Curto prazo"},{"id":"O6","opp":"Tom humanizado como diferencial em cidade do interior — conexão pessoal é principal fator de decisão","potential":"ALTO","timeline":"Curto prazo (começa neste ciclo)"}],"posts":[{"id":1,"date":"01/04","day":"ter","format":"Carrossel","pillar":"Acolhimento e Qualidade de Vida","title":"\"Psiquiatra não é coisa de louco\" — 5 verdades sobre buscar ajuda","channel":"IG","qaScore":44,"qaMax":50,"qaStatus":"approved","highlight":true,"slides":[{"num":"Slide 1","tag":"STOP","title":"PSIQUIATRA NÃO É COISA DE LOUCO","body":"5 verdades que ninguém te contou\nDeslize -->"},{"num":"Slide 2","tag":"TEACH","title":"VERDADE 1","body":"Psiquiatra cuida de gente comum com problemas comuns.\nInsônia. Ansiedade. Cansaço que não passa.\nVocê não precisa estar em crise pra procurar ajuda."},{"num":"Slide 3","tag":"TEACH","title":"VERDADE 2","body":"82% dos pacientes pesquisam sobre o profissional antes de agendar consulta.\nVocê não está sozinho nessa dúvida. A maioria das pessoas também hesita — e mesmo assim busca ajuda.\n(Fonte: brazilhealth.com)"},{"num":"Slide 4","tag":"TEACH","title":"VERDADE 3","body":"A consulta é uma conversa, não um julgamento.\nNinguém sai do consultório com um rótulo.\nSai com escuta. Com acolhimento. Com um caminho possível."},{"num":"Slide 5","tag":"VALUE","title":"VERDADE 4 e 5","body":"VERDADE 4: Pedir ajuda é o oposto de fraqueza. Precisa de muita coragem pra sentar e dizer: 'não estou bem'. Isso é força.\n\nVERDADE 5: Você merece cuidado. Sua dor é real. E existe ajuda."},{"num":"Slide 6","tag":"CTA","title":"Quando estiver pronto, estou aqui.","body":"Dr. Marco Aurélio Grossi — Psiquiatra | CRM-MG\nAgende pelo WhatsApp (link na bio)"}],"caption":"Vou te contar uma coisa que eu vejo toda semana no consultório.\n\nAlguém entra pela primeira vez. Senta. E a primeira frase quase sempre é a mesma: \"Dr., desculpa, eu nem sei se devia estar aqui.\"\n\nSabe o que eu respondo? \"Se você veio, já é motivo suficiente.\"\n\nA gente cresceu ouvindo que psiquiatra é pra quem \"enlouqueceu\". Que se você não está em crise, não precisa de ajuda. Que aguentar calado é virtude.\n\nNão é.\n\n82% dos pacientes pesquisam sobre o profissional antes de agendar. Pesquisam, hesitam, duvidam. E muitos desistem antes mesmo de tentar (brazilhealth.com/br/noticia/saude-mental/busca-por-consultas-de-saude-mental-cresce-18-5-no-brasil-em-2025).\n\nSe você é um deles, quero que saiba: a consulta é uma conversa. Sem rótulo. Sem pressa. Só escuta.\n\nQuando estiver pronto, estou aqui.","hashtags":"#saudemental #psiquiatra #acolhimento #patosdeminas #qualidadedevida #saudementalimporta #psiquiatriadeacolhimento #cuidedevoce"},{"id":2,"date":"03/04","day":"qui","format":"Reel 60s","pillar":"Saúde Mental Corporativa (B2B)","title":"546 mil brasileiros afastados do trabalho por saúde mental em 2025","channel":"IG","qaScore":48,"qaMax":50,"qaStatus":"approved","script":[{"time":"0-3s","action":"HOOK","text":"546 mil. Esse é o número de brasileiros que foram afastados do trabalho por saúde mental só em 2025."},{"time":"3-12s","action":"CONTEXTO","text":"Isso é um aumento de quase 16% em relação a 2024. E Minas Gerais é o segundo estado que mais contribuiu: mais de 83 mil afastamentos."},{"time":"12-30s","action":"DESENVOLVIMENTO","text":"Sabe o que isso significa na prática? Funcionários que não aguentam mais. Metas que não param de subir. Jornadas que não acabam. E empresas que perdem gente boa porque não cuidaram da saúde mental do time."},{"time":"30-42s","action":"MUDANÇA","text":"E tem mais: a partir de 26 de maio de 2026, a NR-1 vai exigir que toda empresa avalie os riscos psicossociais dos colaboradores. Quem não se adequar, pode ser autuado."},{"time":"42-50s","action":"IMPACTO","text":"A pergunta não é SE você vai lidar com isso. É QUANDO. E quando pode ser agora — ou quando já for tarde demais."},{"time":"50-60s","action":"CTA","text":"Eu ajudo empresas a construir programas sérios de saúde mental — não checklists de papel. Se você é gestor, empresário ou RH, fala comigo. Link na bio."}],"caption":"546 mil brasileiros foram afastados do trabalho por problemas de saúde mental em 2025. Um aumento de 15,66% em relação ao ano anterior (anamt.org.br/portal/2026/01/27/levantamento-anamt-com-dados-oficiais-do-inss-revela-crescimento-dos-afastamentos-decorrentes-de-problemas-de-saude-mental-entre-2023-e-2025/).\n\nMinas Gerais é o segundo estado com mais afastamentos: 83.321.\n\nNa minha experiência com empresas, eu vejo o padrão se repetir: gestores que só percebem o problema quando o funcionário já está no limite. Quando a licença chega. Quando o pedido de demissão aparece.\n\nA NR-1 vai mudar isso. A partir de maio de 2026, riscos psicossociais precisam ser mapeados. Não é sugestão. É lei.\n\nSe você lidera uma equipe, cuida de RH ou é dono de empresa, me procura. Eu ajudo a construir programas de saúde mental que funcionam de verdade.\n\nVamos conversar sobre como posso ajudar sua empresa?","hashtags":"#saudementalnotrabalho #burnout #NR1 #saudecorporativa #riscospsicossociais #empresas #patosdeminas #saudemental"},{"id":3,"date":"05/04","day":"sab","format":"Reel 45s","pillar":"Bastidores e Presença Local","title":"Um dia no consultório — por que eu escolhi a psiquiatria","channel":"IG","qaScore":47,"qaMax":50,"qaStatus":"approved","script":[{"time":"0-3s","action":"HOOK","text":"Quando eu decidi ser psiquiatra, muita gente não entendeu."},{"time":"3-15s","action":"DESENVOLVIMENTO","text":"Na medicina, todo mundo quer dermatologia, cardiologia, ortopedia. Psiquiatria? 'Pra que você vai cuidar de louco?' — era o que eu mais ouvia."},{"time":"15-30s","action":"REFLEXÃO","text":"Eu escolhi a psiquiatria porque aprendi que a dor que ninguém vê é a que mais precisa de cuidado. No meu consultório, antes de qualquer diagnóstico, existe uma pessoa. E essa pessoa precisa ser ouvida."},{"time":"30-45s","action":"CTA","text":"Eu sou de Patos de Minas. E se tem uma coisa que aprendi aqui no interior é que cuidar um do outro faz parte de quem a gente é. Quando você precisar, estou aqui."}],"caption":"Quando eu escolhi a psiquiatria, muita gente estranhou.\n\nMinha família, amigos, colegas de faculdade. \"Mas por que, Marco?\" Era a pergunta que eu mais ouvia.\n\nEu não tinha uma resposta pronta na época. Mas hoje eu tenho.\n\nEu escolhi porque existe uma dor que não aparece no raio-x. Que não sai no exame de sangue. Que a pessoa carrega sozinha, às vezes por anos, porque \"não é nada\", porque \"vai passar\", porque \"tem gente pior\".\n\nE escolhi porque, lá dentro do consultório, quando alguém finalmente consegue dizer em voz alta o que carregou calado por tanto tempo, algo muda. Não só nele. Em mim também.\n\nIsso é psiquiatria pra mim. Escutar o que ninguém mais escuta.","hashtags":"#psiquiatra #bastidores #patosdeminas #minasgerais #rotina #medicina #saudemental #acolhimento"},{"id":4,"date":"07/04","day":"ter","format":"Carrossel","pillar":"Acolhimento e Qualidade de Vida","title":"Dia Mundial da Saúde: saúde mental É saúde","channel":"IG","qaScore":45,"qaMax":50,"qaStatus":"approved_with_adjustments","slides":[{"num":"Slide 1","tag":"STOP","title":"DIA MUNDIAL DA SAÚDE","body":"\"Não existe saúde sem saúde mental\" — OMS\nO que isso muda pra você?\nDeslize -->"},{"num":"Slide 2","tag":"TEACH","title":"O cenário brasileiro","body":"O Brasil é o segundo país no mundo que mais pesquisa sobre ansiedade no Google (cnnbrasil.com.br/saude/brasil-e-o-segundo-pais-no-mundo-que-mais-pesquisa-sobre-ansiedade/).\nSegundo a OMS, somos o número 1 em casos de ansiedade no planeta.\nE mesmo assim, a maioria das pessoas só procura ajuda quando já está no limite."},{"num":"Slide 3","tag":"TEACH","title":"Saúde mental não é frescura","body":"Quando você dorme mal, não consegue se concentrar, sente o coração acelerar sem motivo — seu corpo está avisando que algo precisa de atenção.\nIgnorar não resolve.\nAcolher resolve."},{"num":"Slide 4","tag":"TEACH","title":"Saúde mental é saúde","body":"Do mesmo jeito que você vai ao cardiologista quando o coração reclama, você pode ir ao psiquiatra quando a mente pede ajuda.\nSem drama. Sem rótulo. Só cuidado."},{"num":"Slide 5","tag":"VALUE","title":"O primeiro passo","body":"O primeiro passo não é \"estar doente\".\nÉ decidir que você merece se sentir melhor.\nQue qualidade de vida não é luxo.\nQue pedir ajuda é o contrário de fraqueza."},{"num":"Slide 6","tag":"CTA","title":"Cuide de você por inteiro","body":"Hoje é o Dia Mundial da Saúde.\nE a mensagem é simples: cuide de você por inteiro.\nDr. Marco Aurélio Grossi | Psiquiatra | Patos de Minas\nAgende pelo WhatsApp (link na bio)"}],"caption":"Hoje é o Dia Mundial da Saúde. E eu quero falar sobre algo que, pra muita gente, ainda não \"conta\" como saúde.\n\nVocê já reparou como a gente trata dor de cabeça, dor nas costas, pressão alta — tudo com seriedade? Mas quando o assunto é ansiedade, insônia, esgotamento... aí vira \"fase\", \"frescura\", \"falta de força de vontade\".\n\nA OMS já reconheceu: não existe saúde sem saúde mental (cnnbrasil.com.br/saude/brasil-e-o-segundo-pais-no-mundo-que-mais-pesquisa-sobre-ansiedade/). E o Brasil lidera em ansiedade no mundo.\n\nNo meu consultório, eu vejo pessoas que passaram meses — às vezes anos — ignorando sinais que o corpo dava. Porque achavam que não era grave o suficiente. Que não \"mereciam\" ajuda.\n\nVocê merece. Cuidar da mente é cuidar da saúde. Ponto.\n\nCuide de você por inteiro.","hashtags":"#diamundialdasaude #saudemental #OMS #ansiedade #qualidadedevida #saudementalimporta #psiquiatra #patosdeminas"},{"id":5,"date":"09/04","day":"qui","format":"Carrossel","pillar":"Saúde Mental Corporativa (B2B)","title":"NR-1: O que muda para sua empresa a partir de maio de 2026","channel":"IG","qaScore":48,"qaMax":50,"qaStatus":"approved","highlight":true,"slides":[{"num":"Slide 1","tag":"STOP","title":"NR-1 | FISCALIZAÇÃO PLENA","body":"26 de maio de 2026\nSua empresa está preparada?\nDeslize -->"},{"num":"Slide 2","tag":"TEACH","title":"O QUE É A NR-1 ATUALIZADA?","body":"Em agosto de 2024, o MTE incluiu riscos psicossociais no Gerenciamento de Riscos Ocupacionais (GRO).\nMetas excessivas, assédio moral, jornadas abusivas e falta de suporte agora são riscos OFICIAIS que devem ser mapeados.\n(Fonte: gov.br/trabalho-e-emprego)"},{"num":"Slide 3","tag":"TEACH","title":"OS 5 RISCOS PSICOSSOCIAIS DA NR-1","body":"1. Metas excessivas e inatingíveis\n2. Jornadas extensas sem descanso adequado\n3. Ausência de suporte organizacional\n4. Assédio moral e relações tóxicas\n5. Conflitos interpessoais não gerenciados"},{"num":"Slide 4","tag":"TEACH","title":"O QUE MUDA NA PRÁTICA?","body":"Toda empresa deve AVALIAR riscos psicossociais (igual riscos físicos).\nIncluir no PGR (Programa de Gerenciamento de Riscos).\nTer plano de prevenção documentado.\nNão é opcional. É lei."},{"num":"Slide 5","tag":"TEACH","title":"O QUE ACONTECE SE NÃO CUMPRIR?","body":"Autuação do MTE.\nMultas administrativas.\nAções trabalhistas com custos elevados.\nDano reputacional."},{"num":"Slide 6","tag":"VALUE","title":"CHECKLIST DE ADEQUAÇÃO","body":"[ ] Mapeamento de riscos psicossociais\n[ ] Programa de prevenção documentado\n[ ] Treinamento de liderança em saúde mental\n[ ] Canal de acolhimento implementado\n[ ] Monitoramento contínuo planejado"},{"num":"Slide 7","tag":"CTA","title":"Faltam menos de 2 meses","body":"Eu ajudo empresas a se adequar à NR-1 com programa sério de saúde mental — diagnóstico + treinamento + acompanhamento.\nDr. Marco Aurélio Grossi | Psiquiatra | CRM-MG\nWhatsApp na bio"}],"caption":"Vamos falar sobre algo que vai mudar a rotina de muita empresa nos próximos meses.\n\nA NR-1 foi atualizada em agosto de 2024 pelo Ministério do Trabalho. Pela primeira vez, riscos psicossociais foram incluídos no Gerenciamento de Riscos Ocupacionais (gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2025/abril/inclusao-de-fatores-de-risco-psicossociais-no-gro-comeca-em-carater-educativo-a-partir-de-maio).\n\nO que isso quer dizer na prática? Que metas abusivas, assédio moral, jornadas sem limite e falta de suporte agora são riscos que precisam ser MAPEADOS. Documentados. Prevenidos. Igual risco físico.\n\nA fiscalização plena começa em 26 de maio de 2026. Faltam menos de 2 meses.\n\nNo meu trabalho com empresas, o que eu mais vejo é o desconhecimento. Gestores que nunca ouviram falar em \"risco psicossocial\". RHs que não sabem por onde começar.\n\nSalva esse post. Envia pro seu RH. E se precisar de ajuda, me procura.","hashtags":"#NR1 #riscospsicossociais #saudementalnotrabalho #RH #compliance #empresas #burnout #patosdeminas"},{"id":6,"date":"12/04","day":"sab","format":"Reel 60s","pillar":"Educação em Saúde Mental","title":"Ansiedade: 3 sinais que seu corpo está pedindo ajuda","channel":"IG","qaScore":44,"qaMax":50,"qaStatus":"approved_with_adjustments","script":[{"time":"0-3s","action":"HOOK","text":"Seu coração acelera sem motivo? Suas mãos suam? O sono não vem?"},{"time":"3-15s","action":"SINAL 1","text":"Primeiro sinal: sintomas físicos sem explicação. Dor no peito, falta de ar, formigamento. Você vai ao cardiologista — tudo normal. Mas o sintoma continua. Isso pode ser ansiedade."},{"time":"15-30s","action":"SINAL 2","text":"Segundo: insônia persistente. Não aquela noite ruim de vez em quando. Mas semanas sem dormir direito. A cabeça não para. Isso não é fase."},{"time":"30-42s","action":"SINAL 3","text":"Terceiro: irritabilidade desproporcional. Coisas pequenas explodem. Uma fila, um barulho, uma pergunta do filho. Você não era assim. E não precisa continuar sendo."},{"time":"42-50s","action":"IMPACTO","text":"Milhões de buscas por ansiedade no Google por ano no Brasil. Você não é o único sentindo isso. E não precisa aguentar sozinho."},{"time":"50-60s","action":"CTA","text":"Ansiedade tem cuidado. E o primeiro passo é reconhecer. Se você se identificou, a porta está aberta. Link na bio."}],"caption":"Eu vejo isso todos os dias no consultório.\n\nAlguém que já foi em 3 médicos diferentes. Cardiologista, gastro, neurologista. Fez dezenas de exames. Tudo normal. Mas o sintoma continua.\n\nDor no peito. Falta de ar. Formigamento. Insônia. Irritabilidade que não tinha antes.\n\nNa maioria das vezes, o corpo está falando o que a mente ainda não conseguiu dizer.\n\nNo Brasil, são milhões de buscas por ansiedade no Google todo ano — somos o segundo país que mais pesquisa o tema no mundo (cnnbrasil.com.br/saude/brasil-e-o-segundo-pais-no-mundo-que-mais-pesquisa-sobre-ansiedade/). Milhões de pessoas procurando respostas em silêncio.\n\nÀs vezes passa. Às vezes não.\n\nE tudo bem precisar de ajuda. Você não é fraco por sentir. É humano.\n\nSe você se identificou, a porta está aberta.","hashtags":"#ansiedade #saudemental #sinais #psiquiatra #cuidado #bemestar #qualidadedevida #patosdeminas"},{"id":7,"date":"14/04","day":"ter","format":"Carrossel","pillar":"Saúde Mental Corporativa (B2B)","title":"Burnout não é preguiça — é esgotamento real","channel":"IG","qaScore":47,"qaMax":50,"qaStatus":"approved","slides":[{"num":"Slide 1","tag":"STOP","title":"BURNOUT NÃO É PREGUIÇA","body":"É esgotamento real.\nA OMS concorda.\nDeslize -->"},{"num":"Slide 2","tag":"TEACH","title":"O QUE É BURNOUT?","body":"Em 2019, a OMS incluiu o burnout na CID-11 como fenômeno ocupacional.\nNão é condição individual. É o resultado de estresse crônico no trabalho que não foi gerenciado."},{"num":"Slide 3","tag":"TEACH","title":"AS 3 DIMENSÕES DO BURNOUT","body":"1. Exaustão emocional — você se sente esgotado mesmo depois de descansar\n2. Despersonalização — você se distancia das pessoas e do trabalho\n3. Baixa realização — nada que você faz parece ter sentido"},{"num":"Slide 4","tag":"TEACH","title":"OS NÚMEROS","body":"O Brasil lidera buscas por burnout no Google: mais de 569 mil pesquisas por mês.\nIsso não é tendência. É um grito coletivo.\n(Fonte: redepress.com.br)"},{"num":"Slide 5","tag":"TEACH","title":"SINAIS QUE PASSAM DESPERCEBIDOS","body":"Insônia mesmo exausto.\nIrritabilidade com coisas pequenas.\nDor de cabeça constante.\nSensação de \"não aguento mais\".\nPerda de interesse no que antes você gostava."},{"num":"Slide 6","tag":"VALUE","title":"O BURNOUT NÃO É CULPA DO FUNCIONÁRIO","body":"É responsabilidade da organização.\nMetas inatingíveis, jornadas abusivas, falta de suporte — isso adoece.\nE agora, com a NR-1, isso pode ser fiscalizado."},{"num":"Slide 7","tag":"CTA","title":"Busque ajuda","body":"Se você se identificou: buscar ajuda é o primeiro passo. Estou aqui.\nSe você é gestor: prevenir é mais barato e mais humano. Fale comigo.\nDr. Marco Aurélio Grossi | Psiquiatra | CRM-MG\nWhatsApp na bio"}],"caption":"Eu ouvi isso de um paciente semana passada: \"Dr., eu quero querer. Mas não consigo.\"\n\nEle não era preguiçoso. Era um profissional dedicado que deu tudo de si por anos — até não ter mais nada pra dar.\n\nBurnout não é falta de vontade. A OMS classificou em 2019 como fenômeno ocupacional. O problema não está na pessoa. Está no ambiente.\n\nO Brasil lidera buscas por burnout no Google: mais de 569 mil pesquisas por mês (redepress.com.br/noticias/2025/11/brasil-lidera-buscas-por-burnout-no-google-com-mais-de-meio-milhao-de-pesquisas-em-um-mes/). Mais de meio milhão de pessoas todo mês procurando entender o que estão sentindo.\n\nSe você se identificou, saiba: existe cuidado. E ele começa por reconhecer que você não é o problema.\n\nSe você é gestor, saiba: a NR-1 vai exigir que empresas mapeiem riscos psicossociais. Prevenir é mais barato, mais eficaz e mais humano do que remediar.\n\nMe procura. Vamos conversar.","hashtags":"#burnout #esgotamento #saudementalnotrabalho #saudemental #prevencao #qualidadedevida #psiquiatra #patosdeminas"},{"id":8,"date":"17/04","day":"qui","format":"Reel 60s","pillar":"Acolhimento e Qualidade de Vida","title":"\"Você não precisa estar em crise para procurar um psiquiatra\"","channel":"IG","qaScore":46,"qaMax":50,"qaStatus":"approved","script":[{"time":"0-3s","action":"HOOK","text":"Muita gente me pergunta: 'Dr., será que eu realmente preciso de um psiquiatra?'"},{"time":"3-18s","action":"DESENVOLVIMENTO","text":"E eu sempre respondo com outra pergunta: você espera o dente inflamar pra ir ao dentista? Espera o osso quebrar pra ir ao ortopedista? Então por que esperar estar em crise pra cuidar da mente?"},{"time":"18-35s","action":"APROFUNDAMENTO","text":"Teleconsultas psiquiátricas passaram de 564 mil em 2025. Mais de 25% de todas as teleconsultas médicas já são de saúde mental. As pessoas estão buscando ajuda. E você também pode."},{"time":"35-50s","action":"REFLEXÃO","text":"No meu consultório, a maioria dos pacientes não chega em crise. Chega com insônia. Com ansiedade. Com a sensação de que algo não está bem. E só precisava de alguém pra ouvir e ajudar a entender."},{"time":"50-60s","action":"CTA","text":"Você não precisa estar no fundo do poço. Quando estiver pronto, estou aqui. Link na bio."}],"caption":"\"Será que eu preciso mesmo de um psiquiatra?\"\n\nEssa é a pergunta que eu mais escuto. No consultório, nas mensagens, nos olhares hesitantes de quem marca e quase desmarca.\n\nA resposta curta: se você está perguntando, já merece atentar pra isso.\n\nVocê não precisa estar no fundo do poço. Não precisa de um diagnóstico pra buscar ajuda. Não precisa ter certeza de nada.\n\nEm 2025, mais de 564 mil teleconsultas psiquiátricas foram realizadas — 25,8% de todas as teleconsultas médicas (brazilhealth.com/br/noticia/saude-mental/busca-por-consultas-de-saude-mental-cresce-18-5-no-brasil-em-2025). As pessoas estão buscando ajuda. Mais do que nunca.\n\nA maioria dos meus pacientes não chegou em crise. Chegou com insônia. Com cansaço. Com a sensação de que algo não estava certo. E só precisava de alguém que escutasse sem julgamento.\n\nQuando estiver pronto, estou aqui.","hashtags":"#psiquiatra #acolhimento #saudemental #cuidado #prevencao #bemestar #patosdeminas #cuidedevoce"},{"id":9,"date":"19/04","day":"sab","format":"Reel 45s","pillar":"Bastidores e Presença Local","title":"Patos de Minas: cuidar da mente também é coisa daqui","channel":"IG","qaScore":48,"qaMax":50,"qaStatus":"approved","highlight":true,"script":[{"time":"0-3s","action":"HOOK","text":"Eu sou de Patos de Minas."},{"time":"3-18s","action":"DESENVOLVIMENTO","text":"E no interior, a gente tem uma força que é bonita — mas às vezes essa força vira orgulho de aguentar calado. 'Não é nada.' 'Vai passar.' 'Tem gente pior.' Essas frases machucam mais do que ajudam."},{"time":"18-30s","action":"DADO LOCAL","text":"Minas Gerais registrou mais de 83 mil afastamentos por saúde mental em 2025. Segundo estado do Brasil. Isso não é coisa de São Paulo ou Rio. Isso é coisa daqui também."},{"time":"30-45s","action":"CTA","text":"Cuidar da mente é tão natural quanto cuidar do corpo. E aqui no interior, com a proximidade que a gente tem, esse cuidado pode ser ainda mais humano. Se você precisa de alguém pra ouvir, estou aqui. Patos de Minas."}],"caption":"\"Não é nada.\"\n\"Vai passar.\"\n\"Tem gente pior.\"\n\nEssas três frases atrasam mais vidas do que qualquer doença.\n\nEu sou de Patos de Minas. Cresci aqui. E sei como funciona: a gente aprende desde cedo que aguentar é virtude. Que reclamar é fraqueza. Que \"coisa de psiquiatra\" é pra quem não aguenta.\n\nMas os números contam outra história. Minas Gerais registrou 83.321 afastamentos por saúde mental em 2025 — o segundo estado do Brasil (anamt.org.br/portal/2026/01/27/levantamento-anamt-com-dados-oficiais-do-inss-revela-crescimento-dos-afastamentos-decorrentes-de-problemas-de-saude-mental-entre-2023-e-2025/). Isso não é coisa de capital. É coisa daqui também.\n\nE aqui no interior, com a proximidade que a gente tem, o cuidado pode ser diferente. Mais humano. Mais perto.\n\nSe você precisa de alguém pra ouvir, estou aqui.","hashtags":"#patosdeminas #minasgerais #saudemental #interior #comunidade #acolhimento #psiquiatra #cuidado"},{"id":10,"date":"21/04","day":"ter","format":"Carrossel","pillar":"Educação em Saúde Mental","title":"Medicação psiquiátrica: 4 mitos que precisam acabar","channel":"IG","qaScore":46,"qaMax":50,"qaStatus":"approved","slides":[{"num":"Slide 1","tag":"STOP","title":"MEDICAÇÃO PSIQUIÁTRICA","body":"4 mitos que precisam acabar\nDeslize -->"},{"num":"Slide 2","tag":"TEACH","title":"MITO 1: \"Remédio psiquiátrico vicia\"","body":"VERDADE: A maioria dos medicamentos psiquiátricos NÃO causa dependência. Antidepressivos, estabilizadores de humor e antipsicóticos não são viciantes. O acompanhamento médico garante uso seguro e retirada gradual quando necessário."},{"num":"Slide 3","tag":"TEACH","title":"MITO 2: \"Remédio muda a personalidade\"","body":"VERDADE: Medicação bem prescrita RESTAURA o que a condição tirou. Se você deixou de ser quem era por causa da ansiedade ou da tristeza profunda, o remédio ajuda a voltar — não a virar outra pessoa."},{"num":"Slide 4","tag":"TEACH","title":"MITO 3: \"Se começou, é pra sempre\"","body":"VERDADE: Muitos tratamentos são temporários. Depende da condição, da resposta e da evolução. Quem define a duração é o médico junto com o paciente — nunca o Google."},{"num":"Slide 5","tag":"TEACH","title":"MITO 4: \"Se precisa de remédio, é porque é fraco\"","body":"VERDADE: Ninguém acha que diabético é fraco por tomar insulina. Medicação psiquiátrica é a mesma lógica: uma ferramenta médica pra uma condição real. Sem culpa."},{"num":"Slide 6","tag":"VALUE","title":"A VERDADE SOBRE MEDICAÇÃO","body":"Eu só prescrevo quando faz sentido. E explico tudo pro paciente — o que é, pra que serve, quanto tempo. Porque a confiança do paciente é parte do cuidado."},{"num":"Slide 7","tag":"CTA","title":"Tem dúvidas sobre medicação?","body":"Agenda uma conversa. Sem compromisso, sem julgamento.\nDr. Marco Aurélio Grossi | Psiquiatra | CRM-MG\nWhatsApp na bio"}],"caption":"\"Dr., eu tenho medo de tomar remédio.\"\n\nEu ouvi isso mais vezes do que consigo contar. E sempre respondo a mesma coisa: medo é natural. Mas medo baseado em mito pode te impedir de se sentir melhor.\n\nRemédio psiquiátrico não vicia (a grande maioria). Não muda quem você é. Não é necessariamente pra sempre. E não é sinal de fraqueza — pelo mesmo motivo que insulina não é sinal de fraqueza pra quem tem diabetes.\n\nEu só prescrevo quando faz sentido. Quando o benefício supera qualquer efeito. E eu explico tudo: o que é, pra que serve, quanto tempo, o que esperar. Porque você tem o direito de entender cada decisão sobre o seu cuidado.\n\nSe você tem dúvidas sobre medicação, conversa comigo. Sem compromisso. Sem pressa.","hashtags":"#medicacao #psiquiatria #mitos #verdades #saudemental #tratamento #bemestar #patosdeminas"},{"id":11,"date":"24/04","day":"qui","format":"Carrossel","pillar":"Saúde Mental Corporativa (B2B)","title":"Sua empresa pode ser multada por ignorar a saúde mental dos colaboradores","channel":"IG","qaScore":45,"qaMax":50,"qaStatus":"approved_with_adjustments","slides":[{"num":"Slide 1","tag":"STOP","title":"SUA EMPRESA PODE SER MULTADA","body":"por ignorar a saúde mental dos colaboradores\nDeslize pra entender -->"},{"num":"Slide 2","tag":"TEACH","title":"O CUSTO DA NEGLIGÊNCIA","body":"Em 2025, afastamentos por saúde mental custaram R$ 3,5 bilhões ao INSS.\nSem contar: reposição, treinamento do substituto, queda de produtividade e moral da equipe.\n(Fonte: uniad.org.br)"},{"num":"Slide 3","tag":"TEACH","title":"O QUE A LEI EXIGE","body":"A NR-1 atualizada obriga TODA empresa a mapear riscos psicossociais.\nFiscalização plena: 26 de maio de 2026.\nNão mapear = risco de autuação + multa + ação trabalhista."},{"num":"Slide 4","tag":"TEACH","title":"O CUSTO DE NÃO FAZER NADA","body":"1 funcionário afastado por burnout = 3 a 6 meses de salário perdido.\nTurnover: custo de reposição significativo por funcionário perdido (exame.com).\nClima organizacional deteriorado = mais afastamentos."},{"num":"Slide 5","tag":"VALUE","title":"O QUE FAZER AGORA","body":"1. Mapear riscos psicossociais do time\n2. Capacitar liderança em saúde mental\n3. Criar canal de acolhimento\n4. Implementar programa preventivo\n5. Documentar tudo (exigência da NR-1)"},{"num":"Slide 6","tag":"VALUE","title":"PREVENIR CUSTA MENOS","body":"Empresas que investem em prevenção reduzem significativamente os custos com afastamentos e turnover (exame.com).\nPrograma preventivo = menos afastamentos + menos turnover + mais produtividade + compliance legal."},{"num":"Slide 7","tag":"CTA","title":"Faltam pouco mais de 30 dias pra NR-1","body":"Programa de Saúde Mental Corporativa: diagnóstico + treinamento + acompanhamento.\nDr. Marco Aurélio Grossi | Psiquiatra | CRM-MG\nWhatsApp na bio — mande \"NR1\""}],"caption":"Vou ser direto: a conta da negligência em saúde mental vai chegar.\n\nEm 2025, afastamentos por saúde mental custaram R$ 3,5 bilhões ao INSS (uniad.org.br/noticias/brasil-bate-recorde-de-afastamentos-por-saude-mental-em-2025/). E esse número só reflete os custos previdenciários. O custo real para as empresas — reposição, treinamento, turnover, queda de moral — é muito maior.\n\nA NR-1 muda o jogo. A partir de 26 de maio de 2026, toda empresa precisa mapear riscos psicossociais. Quem não fizer, pode ser autuado.\n\nNo meu trabalho com empresas, o cenário que mais vejo é esse: o gestor só percebe o problema quando já perdeu 3 funcionários bons. Quando o turnover dispara. Quando o custo já é alto demais.\n\nNão precisa ser assim. Prevenir custa menos do que remediar. E um programa preventivo sério — com diagnóstico, treinamento de liderança e acompanhamento — faz diferença real.\n\nFaltam pouco mais de 30 dias. Mande \"NR1\" no WhatsApp e vamos conversar.","hashtags":"#NR1 #saudementalnotrabalho #empresas #RH #compliance #riscospsicossociais #burnout #gestao"},{"id":12,"date":"26/04","day":"sab","format":"Reel 60s","pillar":"Acolhimento e Qualidade de Vida","title":"Acolher, escutar, cuidar — o que significa psiquiatria humanizada","channel":"IG","qaScore":48,"qaMax":50,"qaStatus":"approved","highlight":true,"script":[{"time":"0-3s","action":"HOOK","text":"Na faculdade de medicina, aprendi sobre doenças."},{"time":"3-15s","action":"DESENVOLVIMENTO","text":"No consultório, aprendi que antes da doença existe uma pessoa. E essa pessoa tem história, tem medo, tem esperança. E merece ser ouvida antes de ser diagnosticada."},{"time":"15-30s","action":"APROFUNDAMENTO","text":"Psiquiatria humanizada não é só falar bonito. É sentar, olhar nos olhos, e ter paciência pra escutar o que o paciente precisa dizer — mesmo quando ele não sabe ainda como dizer."},{"time":"30-45s","action":"REFLEXÃO","text":"E no fim de cada dia, o que eu levo comigo não é o número de consultas. É saber que alguém saiu daqui sentindo que foi ouvido de verdade. Isso não tem preço."},{"time":"45-60s","action":"CTA","text":"Acolher. Escutar. Cuidar. É isso que eu faço. E isso que eu vou continuar fazendo. Se você precisa de alguém, estou aqui. Patos de Minas."}],"caption":"Esse mês eu falei sobre números. Sobre leis. Sobre mitos. Sobre sinais que o corpo dá.\n\nMas no fundo, tudo se resume a uma coisa: gente.\n\nQuando eu comecei a atender, achava que o mais importante era o diagnóstico certo. A medicação certa. O protocolo certo.\n\nCom o tempo, entendi que o mais importante é o que acontece ANTES de tudo isso. É a pessoa sentir que pode falar. Que alguém está ali, de verdade, sem pressa, sem julgamento.\n\nPsiquiatria humanizada não é um conceito bonito. É uma decisão diária. É escolher ouvir mesmo quando o dia está cheio. É explicar com calma, mesmo quando a resposta é simples. É lembrar que antes do paciente, existe alguém que está ali porque precisou de coragem pra estar.\n\nAcolher. Escutar. Cuidar.\n\nÉ isso que eu faço. E isso que eu vou continuar fazendo.\n\nSe você precisa de alguém, estou aqui.","hashtags":"#psiquiatriahumanizada #acolhimento #escuta #cuidado #saudemental #qualidadedevida #psiquiatra #patosdeminas"}],"stories":[{"title":"NR-1 na Prática","day":"Segunda","hookFramework":"H4 Data/Autoridade, H1 Curiosity Gap","frequency":"Semanal — toda segunda","weeks":[{"week":1,"stories":[{"type":"Texto bold","content":"Você sabe o que são RISCOS PSICOSSOCIAIS?","interaction":null,"neuroTechnique":"H2 Pattern Interrupt"},{"type":"Infográfico","content":"A NR-1 atualizada lista 5 riscos psicossociais que TODA empresa deve mapear:\n1. Metas excessivas\n2. Jornadas extensas\n3. Falta de suporte\n4. Assédio moral\n5. Conflitos não gerenciados","interaction":"Enquete: Sua empresa avalia isso? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Texto + design","content":"A NR-1 atualizada obriga empresas a incluir riscos psicossociais no GRO. A fiscalização plena começa em 26/05/2026. Não é recomendação. É lei.","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Foto + texto","content":"Eu ajudo empresas a construir programas sérios de saúde mental — não checklists de papel. Se sua empresa precisa de ajuda, fala comigo.","interaction":"Slider: Quão preparada está sua empresa? (0-100%)","neuroTechnique":"H6 Autoridade Vivencial"},{"type":"CTA","content":"Sua empresa precisa se adequar à NR-1? Fale comigo pelo WhatsApp. Link na bio.","interaction":"Sticker link WhatsApp","neuroTechnique":"H4 Data/Autoridade"}]},{"week":2,"stories":[{"type":"Texto bold","content":"546 MIL afastamentos por saúde mental em 2025. Sua empresa contribuiu para essa estatística?","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Infográfico","content":"O custo real dos afastamentos:\nR$ 3,5 bi ao INSS\n+ custo de reposição\n+ queda de produtividade\n+ turnover\n+ moral da equipe destruída","interaction":"Enquete: Você já teve funcionário afastado por burnout? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Texto + design","content":"Prevenir custa menos que remediar. Um programa de saúde mental bem feito reduz afastamentos, turnover e custos trabalhistas.","interaction":null,"neuroTechnique":"H1 Curiosity Gap"},{"type":"Foto + texto","content":"Cada treinamento que eu faço em empresas, eu vejo gestores descobrindo que tinham problemas que nem sabiam nomear. O primeiro passo é sempre o mais difícil. Mas é o que muda tudo.","interaction":"Caixinha de perguntas: Qual o maior desafio de saúde mental na sua empresa?","neuroTechnique":"H3 Storytelling"},{"type":"CTA","content":"Quer saber como um treinamento em saúde mental funciona na prática? Manda 'TREINAMENTO' no WhatsApp.","interaction":"Sticker link WhatsApp","neuroTechnique":"H5 Social Proof"}]},{"week":3,"stories":[{"type":"Texto bold","content":"Burnout não é PREGUIÇA. E a OMS concorda.","interaction":null,"neuroTechnique":"H7 Myth-Busting"},{"type":"Infográfico","content":"3 dimensões do burnout (OMS):\n1. Exaustão emocional\n2. Despersonalização\n3. Baixa realização profissional","interaction":"Enquete: Você já sentiu isso no trabalho? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Texto + design","content":"Empresas que investem em saúde mental têm até 25% menos turnover e ganhos reais de produtividade. Não é custo. É investimento.","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Vídeo curto","content":"Dr. Marco olhando pra câmera: \"O burnout do seu colaborador não é problema dele — é problema da organização. E a boa notícia é que dá pra mudar.\"","interaction":"Slider: Concorda? 0-100%","neuroTechnique":"H6 Autoridade Vivencial"},{"type":"CTA","content":"Treinamento em Saúde Mental para Líderes. Sob medida para sua empresa. Fale comigo.","interaction":"Sticker link WhatsApp","neuroTechnique":"H1 Curiosity Gap"}]},{"week":4,"stories":[{"type":"Texto bold","content":"Faltam 28 DIAS para a fiscalização plena da NR-1.","interaction":null,"neuroTechnique":"H1 Curiosity Gap"},{"type":"Infográfico","content":"Checklist NR-1 — sua empresa já tem:\n[ ] Avaliação de riscos psicossociais\n[ ] Programa de prevenção\n[ ] Treinamento de líderes\n[ ] Canal de escuta","interaction":"Enquete: Quantos desses sua empresa já tem? 0 / 1-2 / 3-4","neuroTechnique":"H4 Data/Autoridade"},{"type":"Texto + design","content":"MG é o 2o estado com mais afastamentos por saúde mental: 83.321 em 2025. Sua empresa em Patos de Minas está dentro dessa estatística?","interaction":null,"neuroTechnique":"H9 Local Connection"},{"type":"Foto + texto","content":"Já fiz treinamentos em empresas de diferentes tamanhos. O que todas tinham em comum: não sabiam por onde começar. Normal. Por isso eu estou aqui.","interaction":"Caixinha de perguntas: Qual sua maior dúvida sobre NR-1?","neuroTechnique":"H3 Storytelling"},{"type":"CTA","content":"Programa de Saúde Mental Corporativa — diagnóstico + treinamento + acompanhamento. Último mês antes da fiscalização. Me procura.","interaction":"Sticker link WhatsApp","neuroTechnique":"H1 Curiosity Gap"}]}]},{"title":"Saúde Mental Sem Filtro","day":"Quarta","hookFramework":"H3 Storytelling, H5 Social Proof, H7 Myth-Busting","frequency":"Semanal — toda quarta","weeks":[{"week":1,"stories":[{"type":"Texto bold","content":"Pedir ajuda não é fraqueza. É CORAGEM.","interaction":null,"neuroTechnique":"H7 Myth-Busting"},{"type":"Texto + design","content":"O preconceito com a psiquiatria ainda faz muita gente sofrer em silêncio. Especialmente homens. Especialmente no interior. Aguentar calado não é força. É solidão.","interaction":"Enquete: Você já teve receio de procurar um psiquiatra? SIM / NÃO","neuroTechnique":"H5 Social Proof"},{"type":"Vídeo curto","content":"Dr. Marco: \"No meu consultório, eu não julgo. Eu escuto. Porque antes de qualquer diagnóstico, existe uma pessoa. E essa pessoa merece ser ouvida.\"","interaction":null,"neuroTechnique":"H3 Storytelling"},{"type":"Texto + design","content":"Sua dor é real. Você merece ajuda.","interaction":"Slider: Isso te tocou? (0-100%)","neuroTechnique":"H3 Storytelling"},{"type":"CTA","content":"Quando estiver pronto, estou aqui. Agenda aberta — link na bio.","interaction":"Sticker link","neuroTechnique":"H5 Social Proof"}]},{"week":2,"stories":[{"type":"Texto bold","content":"Seu filho se isolou? As notas caíram? Não ignore esses sinais.","interaction":null,"neuroTechnique":"H2 Pattern Interrupt"},{"type":"Texto + design","content":"Saúde mental de jovens e adolescentes é uma das áreas que mais crescem na psiquiatria. E a família é parte do cuidado. Não é sobre rotular. É sobre proteger.","interaction":"Enquete: Você tem adolescente em casa? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Vídeo curto","content":"Dr. Marco: \"Quando uma mãe me traz o filho, eu cuido da família inteira. Porque a dor de um afeta todos. E o cuidado também precisa ser de todos.\"","interaction":null,"neuroTechnique":"H3 Storytelling"},{"type":"Texto + design","content":"Cuidar da saúde mental do seu filho não é rotular. É dar a ele a chance de se sentir bem sendo quem é.","interaction":"Caixinha de perguntas: O que te preocupa na saúde mental do seu filho?","neuroTechnique":"H5 Social Proof"},{"type":"CTA","content":"Atendimento com acolhimento para toda a família. Agende pelo WhatsApp.","interaction":"Sticker link","neuroTechnique":"H5 Social Proof"}]},{"week":3,"stories":[{"type":"Texto bold","content":"Insônia, irritabilidade, sensação de que nada adianta. Conhece?","interaction":null,"neuroTechnique":"H2 Pattern Interrupt"},{"type":"Texto + design","content":"Esses sintomas não são 'frescura'. Podem ser sinais de que algo precisa de atenção. E atenção médica, não conselho de internet.","interaction":"Enquete: Você tem insônia frequente? SIM / NÃO","neuroTechnique":"H7 Myth-Busting"},{"type":"Infográfico","content":"5 sinais silenciosos que passam despercebidos:\n1. Acordar mais cansado do que dormiu\n2. Perder interesse em coisas que gostava\n3. Irritação sem motivo claro\n4. Dificuldade de concentração\n5. Sensação constante de vazio","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Vídeo curto","content":"Dr. Marco: \"Não é tristeza. É uma condição que merece cuidado — sem culpa, sem vergonha.\"","interaction":"Slider: Você conhece alguém que precisa ouvir isso? (0-100%)","neuroTechnique":"H3 Storytelling"},{"type":"CTA","content":"Se você se identificou, não espere piorar. Agende uma conversa. Link na bio.","interaction":"Sticker link","neuroTechnique":"H5 Social Proof"}]},{"week":4,"stories":[{"type":"Texto bold","content":"'Remédio de psiquiatra' assusta muita gente. Vou te contar a verdade.","interaction":null,"neuroTechnique":"H7 Myth-Busting"},{"type":"Texto + design","content":"Medicação psiquiátrica não vicia, não muda sua personalidade e não é necessariamente pra sempre. É uma ferramenta — usada com critério médico e acompanhamento.","interaction":"Enquete: Você tem medo de medicação psiquiátrica? SIM / NÃO","neuroTechnique":"H7 Myth-Busting"},{"type":"Infográfico","content":"Mito vs Verdade:\n'Vicia' — A maioria não causa dependência\n'Muda quem você é' — Restaura o que a condição tirou\n'É pra sempre' — Muitos tratamentos são temporários","interaction":null,"neuroTechnique":"H7 Myth-Busting"},{"type":"Vídeo curto","content":"Dr. Marco: \"Eu só prescrevo quando faz sentido. E explico tudo — porque a confiança do paciente é parte do cuidado.\"","interaction":"Caixinha de perguntas: Qual sua dúvida sobre medicação psiquiátrica?","neuroTechnique":"H3 Storytelling"},{"type":"CTA","content":"Tem dúvidas? Agenda uma conversa. Sem compromisso, sem julgamento.","interaction":"Sticker link","neuroTechnique":"H5 Social Proof"}]}]},{"title":"Cases e Autoridade B2B","day":"Sexta","hookFramework":"H1 Curiosity Gap, H4 Data/Autoridade, H6 Autoridade Vivencial","frequency":"Semanal — toda sexta","weeks":[{"week":1,"stories":[{"type":"Texto bold","content":"Saúde mental no trabalho não é benefício. É OBRIGAÇÃO LEGAL.","interaction":null,"neuroTechnique":"H1 Curiosity Gap"},{"type":"Texto + design","content":"A NR-1 atualizada pelo MTE coloca riscos psicossociais no mesmo nível de riscos físicos. Metas excessivas, assédio moral, jornadas abusivas — tudo isso agora precisa ser mapeado.","interaction":"Enquete: Sua empresa já mapeou riscos psicossociais? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Infográfico","content":"O que eu entrego em um treinamento:\nDiagnóstico situacional\nCapacitação de líderes\nProtocolo de acolhimento\nMétricas de acompanhamento","interaction":null,"neuroTechnique":"H6 Autoridade Vivencial"},{"type":"Foto + texto","content":"Não sou palestrante motivacional. Sou médico. Meus treinamentos são baseados em ciência, dados e vivência clínica. Isso faz diferença.","interaction":"Slider: Sua empresa precisa disso? (0-100%)","neuroTechnique":"H4 Data/Autoridade"},{"type":"CTA","content":"Programa de Saúde Mental Corporativa. Fale comigo pelo WhatsApp para uma reunião de apresentação.","interaction":"Sticker link WhatsApp","neuroTechnique":"H1 Curiosity Gap"}]},{"week":2,"stories":[{"type":"Texto bold","content":"Quanto custa um funcionário afastado por burnout?","interaction":null,"neuroTechnique":"H2 Pattern Interrupt"},{"type":"Infográfico","content":"Os custos reais:\nSalário parado durante o afastamento\nCusto de reposição (50-200% do salário anual)\nTreinamento do substituto\nQueda da moral da equipe\nEfeito dominó nos colegas","interaction":"Enquete: Você sabe quanto sua empresa gasta com afastamentos? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Texto + design","content":"Empresas que investem em prevenção reduzem significativamente os custos com afastamentos e turnover. Prevenção não é custo. É o melhor investimento que sua empresa pode fazer em gente.","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Vídeo curto","content":"Dr. Marco: \"No meu trabalho com empresas, eu vejo os números mudarem: menos afastamentos, menos gente saindo. Isso é real.\"","interaction":"Caixinha de perguntas: Qual o tamanho da sua empresa? (n. funcionários)","neuroTechnique":"H4 Data/Autoridade"},{"type":"CTA","content":"Quer um diagnóstico da saúde mental da sua equipe? Manda 'DIAGNÓSTICO' no WhatsApp.","interaction":"Sticker link WhatsApp","neuroTechnique":"H1 Curiosity Gap"}]},{"week":3,"stories":[{"type":"Texto bold","content":"28 de Abril: Dia Mundial da Segurança e Saúde no Trabalho. Pela primeira vez, saúde mental faz parte dessa conversa de verdade.","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Texto + design","content":"Pela primeira vez, saúde MENTAL está oficialmente incluída na agenda de segurança do trabalho no Brasil. A NR-1 mudou o jogo. Riscos psicossociais agora são riscos ocupacionais.","interaction":"Enquete: Sua empresa trata saúde mental como segurança do trabalho? SIM / NÃO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Infográfico","content":"Timeline NR-1:\nAgo/2024 — NR-1 atualizada pelo MTE\nMai/2025 — Vigência educativa\nMai/2026 — Fiscalização PLENA","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Foto + texto","content":"Estou pronto para ajudar empresas de Patos de Minas e região a cumprir a NR-1 com seriedade — não com documentos de gaveta.","interaction":"Slider: Sua empresa vai estar pronta até maio? (0-100%)","neuroTechnique":"H9 Local Connection"},{"type":"CTA","content":"Treinamentos, palestras e consultoria em saúde mental corporativa. Fale comigo.","interaction":"Sticker link WhatsApp","neuroTechnique":"H1 Curiosity Gap"}]},{"week":4,"stories":[{"type":"Texto bold","content":"Se eu pudesse dar UM conselho para todo gestor de RH: PREVINA.","interaction":null,"neuroTechnique":"H3 Storytelling"},{"type":"Texto + design","content":"Programa reativo custa mais, chega tarde e não muda cultura. Programa preventivo constrói um ambiente que RETÉM gente boa. A diferença não é só financeira — é humana.","interaction":"Enquete: Seu programa de saúde mental é preventivo ou reativo? PREVENTIVO / REATIVO","neuroTechnique":"H4 Data/Autoridade"},{"type":"Infográfico","content":"4 pilares de um programa preventivo:\n1. Cultura organizacional saudável\n2. Capacitação de liderança\n3. Canais de acolhimento\n4. Monitoramento contínuo","interaction":null,"neuroTechnique":"H4 Data/Autoridade"},{"type":"Vídeo curto","content":"Dr. Marco: \"Abril está acabando. Maio é a NR-1. Sua empresa tem 30 dias. Eu posso ajudar. E o momento é agora.\"","interaction":"Caixinha de perguntas: O que você precisa para começar?","neuroTechnique":"H1 Curiosity Gap"},{"type":"CTA","content":"Programa completo: diagnóstico + treinamento + acompanhamento. Último mês antes da fiscalização. WhatsApp na bio.","interaction":"Sticker link WhatsApp","neuroTechnique":"H1 Curiosity Gap"}]}]}],"blogArticles":[{"id":1,"title":"NR-1 e Riscos Psicossociais: O Guia Completo para Empresas em 2026","derivedFrom":5,"keywords":"NR-1 riscos psicossociais, NR-1 saúde mental, riscos psicossociais empresa, fiscalização NR-1 2026","format":"~1500 palavras, H2/H3, FAQ, CTA WhatsApp","body":"# NR-1 e Riscos Psicossociais: O Guia Completo para Empresas em 2026\n\nSe você é empresário, gestor de RH ou diretor de uma empresa de qualquer porte, este artigo é para você.\n\nA partir de 26 de maio de 2026, a fiscalização plena da NR-1 atualizada entra em vigor. Isso significa que, pela primeira vez no Brasil, riscos psicossociais serão tratados com o mesmo peso dos riscos físicos no ambiente de trabalho.\n\nE a maioria das empresas ainda não está preparada.\n\nNeste guia, vou explicar o que muda, o que sua empresa precisa fazer e como um programa sério de saúde mental corporativa pode ser a diferença entre estar em conformidade e ser autuado.\n\n## O que são riscos psicossociais?\n\n### Definição da OIT\n\nA Organização Internacional do Trabalho (OIT) define riscos psicossociais como aspectos do trabalho e do ambiente organizacional que podem causar danos psicológicos, físicos ou sociais aos trabalhadores.\n\nNa prática, são as condições do trabalho que adoecem. Não o trabalhador que \"não aguenta\".\n\n### Os 5 riscos incluídos na NR-1\n\nA NR-1 atualizada pelo Ministério do Trabalho e Emprego em agosto de 2024 incluiu cinco categorias de riscos psicossociais que devem ser mapeados (gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2025/abril/inclusao-de-fatores-de-risco-psicossociais-no-gro-comeca-em-carater-educativo-a-partir-de-maio):\n\n1. **Metas excessivas e inatingíveis** — cobrar resultados impossíveis gera estresse crônico, frustrações e, eventualmente, esgotamento.\n\n2. **Jornadas extensas sem descanso adequado** — trabalhar além do razoável, sem pausas reais, compromete a saúde física e mental.\n\n3. **Ausência de suporte organizacional** — funcionários sem apoio de gestores, sem recursos adequados e sem reconhecimento adoecem mais rápido.\n\n4. **Assédio moral e relações tóxicas** — humilhações, intimidações e clima organizacional hostil são riscos psicossociais graves.\n\n5. **Conflitos interpessoais não gerenciados** — ignorar problemas de relacionamento no time é permitir que eles se transformem em adoecimento coletivo.\n\n## O que mudou na NR-1 em 2024?\n\n### Timeline: da atualização à fiscalização\n\n- **Agosto de 2024:** O MTE publica a atualização da NR-1, incluindo riscos psicossociais no GRO.\n- **Maio de 2025:** Início da vigência educativa — empresas são orientadas, mas sem punição.\n- **26 de maio de 2026:** Fiscalização plena — empresas que não se adequaram podem ser autuadas.\n\n### O que é o GRO\n\nO Gerenciamento de Riscos Ocupacionais é o sistema que toda empresa deve manter para identificar, avaliar e controlar riscos no ambiente de trabalho. Até 2024, ele cobria apenas riscos físicos, químicos, biológicos e ergonômicos.\n\nAgora, riscos psicossociais fazem parte desse gerenciamento. Na prática, isso significa que você precisa documentar como sua empresa avalia e previne o adoecimento mental dos colaboradores.\n\n## O que sua empresa precisa fazer até maio de 2026\n\n### Checklist de adequação\n\n- **Avaliação de riscos psicossociais:** Aplicar instrumentos de avaliação que identifiquem as condições do trabalho que podem causar dano à saúde mental.\n- **Inclusão no PGR:** Registrar os riscos psicossociais identificados no Programa de Gerenciamento de Riscos.\n- **Programa de prevenção:** Criar um programa formal de saúde mental que vá além do papel.\n- **Treinamento de liderança:** Capacitar gestores para identificar sinais de adoecimento e agir de forma acolhedora.\n- **Canal de escuta:** Oferecer um espaço seguro para que funcionários possam reportar problemas.\n- **Monitoramento contínuo:** Acompanhar indicadores para ajustar o programa ao longo do tempo.\n\n## Quais as consequências de não se adequar?\n\n### Multas e autuações\n\nEmpresas que não cumprirem a NR-1 podem ser autuadas pelo MTE. As multas variam conforme o porte da empresa e a gravidade da irregularidade.\n\n### Custos de afastamentos\n\nEm 2025, afastamentos por saúde mental custaram R$ 3,5 bilhões ao INSS (uniad.org.br/noticias/brasil-bate-recorde-de-afastamentos-por-saude-mental-em-2025/). Para a empresa, os custos incluem salário parado, reposição, treinamento do substituto e queda de produtividade.\n\n## Como um psiquiatra pode ajudar sua empresa\n\n### Treinamento de líderes\n\nLíderes são a linha de frente. Meus treinamentos ensinam gestores a identificar sinais precoces de adoecimento mental, a abordar o tema com empatia e a encaminhar de forma adequada.\n\n### Protocolo de acolhimento\n\nCriar um canal de escuta real, onde o funcionário sinta segurança para dizer que não está bem.\n\n### Monitoramento contínuo\n\nEu ajudo empresas a definir métricas claras, acompanhar indicadores ao longo do tempo e ajustar o programa.\n\n## Perguntas Frequentes\n\n### Quando começa a fiscalização da NR-1?\n\nA fiscalização plena começa em 26 de maio de 2026. Até lá, a vigência é educativa.\n\n### Minha empresa de pequeno porte precisa se adequar?\n\nSim. A NR-1 se aplica a todas as empresas que possuem funcionários com carteira assinada.\n\n### Qual a diferença entre risco psicossocial e condição de saúde mental?\n\nRisco psicossocial é a CAUSA — a condição do trabalho que pode gerar dano. Condição de saúde mental é a CONSEQUÊNCIA.\n\n### Quanto custa um programa de saúde mental corporativa?\n\nO custo varia conforme o tamanho da empresa. Mas o custo de NÃO ter um programa é consistentemente maior.\n\n### Preciso de um psiquiatra ou posso contratar um psicólogo para a empresa?\n\nAmbos podem contribuir. O diferencial do psiquiatra é a formação médica — que permite avaliar condições clínicas e dialogar com a medicina do trabalho.\n\n## Conclusão\n\nA NR-1 não é uma ameaça. É uma oportunidade para empresas que querem fazer a coisa certa.\n\nSe você quer adequar sua empresa, eu posso ajudar.\n\n**Dr. Marco Aurélio Grossi** — Psiquiatra | CRM-MG\nTreinamento em Saúde Mental Corporativa\nWhatsApp: (link)"},{"id":2,"title":"Saúde Mental nas Empresas: Por Que os Afastamentos Passaram de 500 Mil em 2025","derivedFrom":2,"keywords":"saúde mental empresas, afastamentos saúde mental 2025, burnout corporativo, custo afastamentos INSS","format":"~1500 palavras, H2/H3, FAQ, CTA WhatsApp","body":"# Saúde Mental nas Empresas: Por Que os Afastamentos Passaram de 500 Mil em 2025\n\nEm 2025, o Brasil bateu um recorde que ninguém queria: 546 mil afastamentos do trabalho por condições de saúde mental. Um aumento de 15,66% em relação a 2024 (anamt.org.br/portal/2026/01/27/levantamento-anamt-com-dados-oficiais-do-inss-revela-crescimento-dos-afastamentos-decorrentes-de-problemas-de-saude-mental-entre-2023-e-2025/).\n\nEsse número não é abstrato. São pessoas reais. Funcionários que acordavam todo dia, iam trabalhar, davam o melhor de si — até o dia em que não conseguiram mais.\n\n## O cenário atual: números que assustam\n\n### 546 mil afastamentos — o recorde de 2025\n\nO levantamento da ANAMT, com dados oficiais do INSS, mostrou que os afastamentos por condições de saúde mental crescem de forma consistente desde 2023. Em três anos, o salto foi de mais de 60%.\n\nAs condições mais frequentes: ansiedade, depressão e burnout.\n\n### MG: 2o estado com 83.321 afastamentos\n\nMinas Gerais registrou 83.321 afastamentos por saúde mental em 2025, o segundo maior número do país (anamt.org.br/portal/2026/01/27/levantamento-anamt-com-dados-oficiais-do-inss-revela-crescimento-dos-afastamentos-decorrentes-de-problemas-de-saude-mental-entre-2023-e-2025/).\n\nEsse dado é especialmente relevante para empresas do interior de Minas. Não estamos falando de um problema exclusivo de grandes capitais.\n\n## Por que os afastamentos estão aumentando?\n\n### Metas inatingíveis e cultura do \"dar conta\"\n\nO padrão mais comum: metas que sobem todo trimestre, equipe que não cresce na mesma proporção e uma cultura organizacional que valoriza quem \"dá conta\" — até a pessoa não dar mais.\n\n### Jornadas extensas e hiperconectividade\n\nO trabalho remoto e híbrido trouxe flexibilidade, mas também borrou os limites entre vida pessoal e profissional. Responder e-mails às 23h. Participar de reunião no almoço. Estar \"disponível\" o tempo todo.\n\n### Ausência de políticas de acolhimento\n\nA maioria das empresas que eu visito não tem nenhuma política formal de saúde mental. Não por má vontade — por desconhecimento.\n\n## O custo real para as empresas\n\n### R$ 3,5 bilhões ao INSS\n\nEm 2025, os afastamentos custaram R$ 3,5 bilhões em benefícios previdenciários (uniad.org.br/noticias/brasil-bate-recorde-de-afastamentos-por-saude-mental-em-2025/).\n\n### Custos ocultos: turnover, reposição, moral da equipe\n\n- **Reposição:** Contratar e treinar um substituto custa, em média, de 50% a 200% do salário anual.\n- **Produtividade:** A equipe que fica absorve a carga extra — e começa a adoecer também.\n- **Moral:** O afastamento de um colega afeta o clima da equipe inteira.\n- **Efeito dominó:** Em muitos casos, um afastamento leva a outro.\n\n## O que funciona: prevenção baseada em evidências\n\n### Treinamento de liderança em saúde mental\n\nUm líder treinado não precisa ser terapeuta. Precisa saber reconhecer sinais, abordar com empatia e encaminhar de forma adequada.\n\n### Canais de escuta e acolhimento\n\nFuncionários precisam de um espaço seguro para dizer que não estão bem.\n\n### Avaliação periódica de riscos psicossociais\n\nA NR-1 exige que riscos psicossociais sejam mapeados. A avaliação periódica permite que a empresa identifique problemas ANTES que virem afastamentos.\n\n## Como começar um programa de saúde mental na sua empresa\n\n### Passo 1: Diagnóstico situacional\n\nAntes de agir, é preciso entender. Quais são os riscos psicossociais da sua empresa?\n\n### Passo 2: Capacitação de gestores\n\nO primeiro investimento deve ser nos líderes. Eles são multiplicadores.\n\n### Passo 3: Implementação de protocolos\n\nCriar os protocolos: canal de acolhimento, fluxo de encaminhamento, política de saúde mental.\n\n### Passo 4: Monitoramento e ajustes\n\nPrograma de saúde mental não é projeto com data de fim. É processo contínuo.\n\n## Perguntas Frequentes\n\n### Qual o ROI de um programa de saúde mental?\n\nEstudos internacionais indicam que cada R$ 1 investido gera de R$ 4 a R$ 6 em retorno — via redução de absenteísmo, turnover e ganho de produtividade (WHO, 2022).\n\n### Empresas pequenas também precisam?\n\nSim. Em empresas menores o impacto de um afastamento é proporcionalmente MAIOR.\n\n### Qual profissional deve conduzir o programa?\n\nPara treinamento de liderança, um psiquiatra ou psicólogo organizacional. Para atendimento individual, psicólogo clínico.\n\n### Quanto tempo leva para ver resultados?\n\nOs primeiros sinais aparecem em 3 a 6 meses. Resultados quantitativos em 6 a 12 meses.\n\n## Conclusão\n\n546 mil afastamentos não é estatística. É gente.\n\nSe você quer começar, eu estou aqui. Vamos montar juntos um programa que faça sentido para a sua empresa.\n\n**Dr. Marco Aurélio Grossi** — Psiquiatra | CRM-MG\nPrograma de Saúde Mental Corporativa\nAgende uma reunião pelo WhatsApp: (link)"},{"id":3,"title":"Quando Procurar um Psiquiatra: 7 Sinais de Que Você Precisa de Ajuda Profissional","derivedFrom":1,"keywords":"quando procurar psiquiatra, sinais ansiedade, preciso de psiquiatra, psiquiatra patos de minas","format":"~1500 palavras, H2/H3, FAQ, CTA WhatsApp","body":"# Quando Procurar um Psiquiatra: 7 Sinais de Que Você Precisa de Ajuda Profissional\n\nEssa é, de longe, a pergunta que eu mais escuto: \"Dr., será que eu realmente preciso de um psiquiatra?\"\n\nA maioria das pessoas que me fazem essa pergunta já sabe a resposta. Só precisa de alguém que confirme que não há nada de errado em buscar ajuda.\n\nNo Brasil, mais de 564 mil teleconsultas psiquiátricas foram realizadas em 2025, representando 25,8% de todas as teleconsultas médicas (brazilhealth.com/br/noticia/saude-mental/busca-por-consultas-de-saude-mental-cresce-18-5-no-brasil-em-2025). Cada vez mais pessoas estão buscando ajuda — e você também pode.\n\n## Psiquiatra é para todos — não só para crises\n\n### Desmistificando o preconceito\n\nA maioria dos meus pacientes não chega em crise. Chega com insônia que não passa. Com ansiedade que atrapalha o trabalho. Com uma tristeza que não tem explicação.\n\nProcurar um psiquiatra é o mesmo que procurar qualquer outro médico: você vai quando percebe que precisa de ajuda profissional.\n\n### O que faz um psiquiatra\n\nO psiquiatra é o médico especializado em saúde mental. Ele pode avaliar sua condição de forma clínica, fazer diagnóstico quando necessário, prescrever medicação SE e QUANDO fizer sentido, e trabalhar em conjunto com psicólogo.\n\n## 7 sinais de que é hora de buscar ajuda\n\n### 1. Ansiedade persistente que atrapalha o dia a dia\n\nO sinal de alerta aparece quando a ansiedade não vai embora. Quando ela vem sem motivo aparente. Quando atrapalha o trabalho, os relacionamentos, o sono.\n\n### 2. Insônia crônica (mais de 3 semanas)\n\nInsônia crônica não é \"fase\". É um sinal que pode estar ligado a ansiedade, depressão ou estresse crônico.\n\n### 3. Tristeza prolongada sem causa aparente\n\nQuando a tristeza se instala e não sai. Quando as coisas que antes te davam prazer perdem o sentido.\n\n### 4. Irritabilidade constante\n\nReações desproporcionais que você mesmo não reconhece. Um dos sinais mais subestimados de adoecimento mental.\n\n### 5. Dificuldade de concentração no trabalho\n\nLer o mesmo parágrafo 5 vezes. Começar tarefas e não conseguir terminar. Pode ser sintoma de ansiedade, depressão, TDAH ou estresse crônico.\n\n### 6. Isolamento social progressivo\n\nCancelar planos. Evitar encontros. Preferir ficar sozinho — não por escolha, mas porque não tem energia.\n\n### 7. Uso de substâncias para \"aguentar\"\n\nBeber para dormir. Fumar para acalmar. Tomar remédio por conta própria. Isso não é solução. É sinal.\n\n## O que esperar da primeira consulta\n\n### Como funciona o atendimento\n\nA primeira consulta dura de 40 a 60 minutos. É, na maior parte do tempo, uma conversa. Sem julgamento. Sem pressa.\n\n### A importância da escuta\n\nNo meu consultório, a escuta é a ferramenta mais importante. Antes de qualquer diagnóstico, eu preciso entender quem está na minha frente.\n\n## Psiquiatra vs Psicólogo: quando procurar cada um\n\n### Diferenças e complementaridade\n\nO **psiquiatra** é médico — pode avaliar condições clínicas e prescrever medicação. O **psicólogo** é o profissional da psicoterapia. Na maioria dos casos, o ideal é os dois trabalhando juntos.\n\n## Perguntas Frequentes\n\n### Psiquiatra sempre receita remédio?\n\nNão. Medicação é uma ferramenta, não uma obrigação. Muitos pacientes fazem acompanhamento sem usar nenhuma medicação.\n\n### Posso procurar psiquiatra sem encaminhamento?\n\nSim. Você não precisa de encaminhamento de outro médico.\n\n### Qual a diferença entre psiquiatra e neurologista?\n\nO psiquiatra cuida da saúde mental. O neurologista cuida de condições neurológicas.\n\n### A consulta é sigilosa?\n\nAbsolutamente. Tudo é protegido pelo sigilo médico.\n\n## Conclusão\n\nSe você se identificou com algum dos 7 sinais, quero que saiba: buscar ajuda não é sinal de fraqueza. É o contrário.\n\nVocê não precisa estar em crise. Quando estiver pronto, estou aqui.\n\n**Dr. Marco Aurélio Grossi** — Psiquiatra em Patos de Minas | CRM-MG\nAgende pelo WhatsApp: (link)"},{"id":4,"title":"Burnout: Sintomas, Causas e Tratamento — O Guia Definitivo do Psiquiatra","derivedFrom":7,"keywords":"burnout sintomas tratamento, síndrome de burnout, esgotamento profissional, burnout o que fazer","format":"~1500 palavras, H2/H3, FAQ, CTA WhatsApp","body":"# Burnout: Sintomas, Causas e Tratamento — O Guia Definitivo do Psiquiatra\n\nBurnout não é \"cansaço\". Não é \"frescura\". Não é \"falta de vontade\".\n\nBurnout é o resultado de um estresse crônico no trabalho que não foi adequadamente gerenciado. E a OMS reconheceu isso oficialmente.\n\n## O que é burnout?\n\n### CID-11: fenômeno ocupacional\n\nEm 2019, a OMS incluiu o burnout na CID-11 como um \"fenômeno ocupacional\". Não como condição de saúde individual, mas como resultado de condições do trabalho.\n\nO código na CID-11 é QD85: \"Burnout é uma síndrome resultante de estresse crônico no trabalho que não foi gerenciado com sucesso.\"\n\n### Diferença entre estresse e burnout\n\nNo estresse, você ainda se importa. No burnout, você não consegue mais se importar.\n\n## Os 3 pilares do burnout\n\n### Exaustão emocional\n\nA sensação de estar completamente esgotado. A energia acabou. Até tarefas simples parecem montanhas. Dormir não resolve.\n\n### Despersonalização\n\nDistanciamento emocional do trabalho e das pessoas. A mente se desconecta emocionalmente para sobreviver.\n\n### Redução da realização profissional\n\nNada parece ter sentido. \"Eu trabalho o dia inteiro e parece que não fiz nada.\"\n\n## 10 sintomas de burnout que você precisa conhecer\n\n### Sintomas físicos\n\n1. **Cansaço constante** — mesmo após uma noite de sono, você acorda exausto.\n2. **Dores de cabeça frequentes** — tensionais, que pioram ao longo da semana.\n3. **Insônia** — paradoxalmente, você está exausto mas não consegue dormir.\n4. **Problemas gastrointestinais** — gastrite, refluxo, dor abdominal sem causa orgânica.\n\n### Sintomas emocionais\n\n5. **Irritabilidade desproporcional** — explodir com coisas pequenas.\n6. **Sentimento de vazio** — não é tristeza, é ausência.\n7. **Ansiedade antecipatória** — o domingo à noite já vem com angústia.\n\n### Sintomas comportamentais\n\n8. **Isolamento** — evitar colegas, cancelar planos.\n9. **Queda de produtividade** — mais tempo para fazer menos.\n10. **Uso de substâncias** — álcool para relaxar, café para funcionar.\n\n## Causas: o que leva ao burnout\n\n### Fatores organizacionais\n\n- Carga de trabalho excessiva\n- Falta de autonomia\n- Ausência de reconhecimento\n- Ambiente tóxico\n- Metas inatingíveis\n\n### Fatores individuais\n\nPerfeccionismo, dificuldade em dizer não, necessidade excessiva de aprovação. Esses fatores não CAUSAM o burnout — aumentam a vulnerabilidade. A causa é o ambiente.\n\n### O papel da cultura corporativa\n\nA cultura do \"vestir a camisa\" é terreno fértil para o burnout.\n\n## Tratamento: como sair do burnout\n\n### Ajuda profissional (psiquiatra + psicólogo)\n\nO psiquiatra avalia a condição clínica e orienta sobre medicação quando necessário. O psicólogo trabalha o processo emocional. O acompanhamento dual traz melhores resultados.\n\n### Mudanças no ambiente de trabalho\n\nTratar o burnout sem mudar o ambiente que o causou é como tratar uma queimadura e colocar a mão de volta no fogo.\n\n### Hábitos de autocuidado\n\n- Sono de qualidade (7-8 horas)\n- Atividade física\n- Limites claros\n- Conexões reais\n\n## Prevenção: o papel das empresas\n\n### NR-1 e riscos psicossociais\n\nA NR-1 atualizada pelo MTE em 2024 incluiu riscos psicossociais no GRO. A partir de maio de 2026, toda empresa precisa avaliar e prevenir as condições de trabalho que causam burnout (gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2025/abril/inclusao-de-fatores-de-risco-psicossociais-no-gro-comeca-em-carater-educativo-a-partir-de-maio).\n\n### Programas de saúde mental corporativa\n\nUm programa eficaz inclui: diagnóstico situacional, capacitação de liderança, canais de escuta e monitoramento contínuo.\n\n## Perguntas Frequentes\n\n### Burnout dá direito a afastamento?\n\nSim. O burnout, quando diagnosticado por médico, pode gerar afastamento pelo INSS. O CID-11 reconhece o burnout como fenômeno ocupacional (código QD85).\n\n### Quanto tempo dura o burnout?\n\nDepende da gravidade e do tratamento. Casos leves podem melhorar em semanas. Casos graves podem levar meses.\n\n### É possível se recuperar do burnout?\n\nBurnout não é condição crônica. Com tratamento adequado (profissional + mudanças no ambiente), a pessoa pode se recuperar plenamente.\n\n### Qual médico trata burnout?\n\nO psiquiatra é o médico mais indicado para avaliar e acompanhar casos de burnout.\n\n### Estresse e burnout são a mesma coisa?\n\nNão. Estresse é uma resposta natural a demandas. Burnout é o resultado de estresse crônico não gerenciado.\n\n## Conclusão\n\nSe você se identificou com os sintomas descritos neste artigo, quero te dizer algo importante: você não é o problema.\n\nO primeiro passo é reconhecer. O segundo é buscar ajuda.\n\nQuando estiver pronto, estou aqui.\n\n**Dr. Marco Aurélio Grossi** — Psiquiatra em Patos de Minas | CRM-MG\nAtendimento humanizado com escuta e acolhimento.\nWhatsApp: (link)"}],"kpis":[{"metric":"Seguidores Instagram","current":"0 (ou próximo)","target":"500-800 (3m) / 1.500-2.500 (6m)","timeframe":"6 meses"},{"metric":"Engajamento médio (likes+comments/seguidores)","current":"N/A","target":">5% (3m) / >4% (6m)","timeframe":"6 meses"},{"metric":"Posts publicados/mês","current":"0","target":"12/mês (6C + 6V)","timeframe":"Mensal"},{"metric":"Impressões de busca (Google Search Console)","current":"0","target":"500/mês (3m) / 2.000/mês (6m)","timeframe":"6 meses"},{"metric":"Artigos publicados no blog","current":"0","target":"4-6 (3m) / 12-16 acumulado (6m)","timeframe":"6 meses"},{"metric":"Leads B2B (contatos de empresas)","current":"0","target":"2-3 (3m) / 5-8 (6m)","timeframe":"6 meses"},{"metric":"Stories publicados/mês","current":"0","target":"48-60 (12-15/semana)","timeframe":"Mensal"},{"metric":"Alcance médio por Reel","current":"0","target":"500-1.000","timeframe":"Mensal"},{"metric":"Salvamentos + compartilhamentos","current":"0","target":">3% dos alcançados","timeframe":"Mensal"},{"metric":"Google Business Profile","current":"Inexistente","target":"Criado e verificado","timeframe":"Mês 1"}]};
+</script>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="logo">SXS</div>
+    <span>SXS Intel</span>
+    <span class="tag" id="navTag"></span>
+  </div>
+  <div class="nav-tabs" id="navTabs">
+    <button class="active" onclick="switchCalView('aprovados')">Aprovados</button>
+    <button onclick="switchCalView('analise')" id="btnAnalise">Em Analise (0)</button>
+  </div>
+  <div class="nav-actions">
+    <span class="badge badge-green" id="navVerdict"></span>
+    <span style="font-size:11px;color:var(--text-muted)" id="navMonth"></span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-label">Relatorio de Inteligencia de Conteudo</div>
+    <h1 id="heroCompany"></h1>
+    <p class="hero-sub" id="heroSub"></p>
+    <p class="hero-sub" id="heroDesc"></p>
+    <div class="hero-meta" id="heroMeta"></div>
+  </div>
+</section>
+
+<!-- VERDICT BAR -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="verdict-bar" id="verdictBar"></div>
+  </div>
+</section>
+
+<!-- SCORES -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Scores SXS Intel</div>
+      <div class="section-title">Analise por Vertical</div>
+    </div>
+    <div class="score-grid" id="scoreGrid"></div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3><span class="chart-icon" style="background:var(--orange-dim)">📊</span>Radar de Competencias</h3>
+        <canvas id="radarChart" height="260"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3><span class="chart-icon" style="background:var(--orange-dim)">📈</span>Metricas por Vertical</h3>
+        <canvas id="verticalChart" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BRAND VOICE -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Gerado Automaticamente</div>
+      <div class="section-title">Brand Voice</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;display:flex;gap:32px;align-items:center;margin-bottom:12px;">
+      <div style="flex:1">
+        <h4 style="font-size:17px;font-weight:700;margin-bottom:6px;color:var(--orange-light)" id="voiceTone"></h4>
+        <div id="voiceDimensions"></div>
+      </div>
+      <div style="width:220px"><canvas id="voiceChart" height="140"></canvas></div>
+    </div>
+    <div class="voice-grid" id="voiceGrid"></div>
+  </div>
+</section>
+
+<!-- BRAND VISUAL IDENTITY -->
+<section class="section" id="brandVisualSection" style="display:none">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Identidade Visual</div>
+      <div class="section-title">Sugestao de Paleta e Estilo</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px">
+        <h4 style="font-size:12px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px">Paleta de Cores</h4>
+        <div id="colorSwatches" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"></div>
+        <div id="visualRationale" style="font-size:12px;color:var(--text-muted);line-height:1.6"></div>
+      </div>
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px">
+        <h4 style="font-size:12px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px">Tipografia e Estilo</h4>
+        <div id="visualFonts" style="margin-bottom:16px"></div>
+        <div id="visualStyle" style="font-size:12px;color:var(--text-muted);line-height:1.6"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHANNEL ANALYSIS -->
+<section class="section section-alt" id="channelSection" style="display:none">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Estrategia por Canal</div>
+      <div class="section-title">Leitura de Canais</div>
+    </div>
+    <div id="channelGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px"></div>
+  </div>
+</section>
+
+<!-- COMPETITORS -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Benchmark</div>
+      <div class="section-title">Analise de Concorrentes</div>
+    </div>
+    <table class="tbl" id="competitorsTable">
+      <thead><tr><th>Perfil</th><th>Nome</th><th>Seguidores</th><th>Posts</th><th>Tom</th><th>Relevancia</th></tr></thead>
+      <tbody id="competitorsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- AUDIENCE -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Sugerido pelo Squad</div>
+      <div class="section-title">Mapa de Audiencia</div>
+    </div>
+    <div class="aud-grid" id="audienceGrid"></div>
+  </div>
+</section>
+
+<!-- PILLARS -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Topic Clusters</div>
+      <div class="section-title">Pilares de Conteudo</div>
+    </div>
+    <div class="pillars-grid" id="pillarsGrid"></div>
+  </div>
+</section>
+
+<!-- GAPS & OPPORTUNITIES -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="gaps-wrap">
+      <div>
+        <div class="section-header"><div class="section-label">Identificados</div><div class="section-title">Gaps</div></div>
+        <div class="gap-list" id="gapsList"></div>
+      </div>
+      <div>
+        <div class="section-header"><div class="section-label">Potencial</div><div class="section-title">Oportunidades</div></div>
+        <div class="gap-list" id="oppsList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CALENDAR -->
+<section class="section" id="calendario">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Calendario Editorial Completo</div>
+      <div class="section-title" id="calendarTitle">Conteudo</div>
+    </div>
+    <div class="cal-tabs" id="calTabs">
+      <button class="active" onclick="switchCal('feed')">Feed (<span id="calFeedCount">0</span> posts)</button>
+      <button onclick="switchCal('stories')">Stories (30 dias)</button>
+      <button onclick="switchCal('blog')" id="calBlogBtn">Blog</button>
+      <button onclick="switchCal('linkedin')" id="calLinkedinBtn">LinkedIn</button>
+    </div>
+    <div id="calFeed" class="cal-content active">
+      <div class="approval-progress" id="approvalProgress"></div>
+      <div id="feedPosts"></div>
+    </div>
+    <div id="calStories" class="cal-content">
+      <div id="storiesContent"></div>
+    </div>
+    <div id="calBlog" class="cal-content">
+      <div id="blogContent" style="display:grid;grid-template-columns:1fr;gap:12px"></div>
+    </div>
+    <div id="calLinkedin" class="cal-content">
+      <div id="linkedinContent" style="display:grid;grid-template-columns:1fr;gap:12px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- KPIS -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Metas do Periodo</div>
+      <div class="section-title" id="kpiTitle">KPIs</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 0;" id="kpiList"></div>
+  </div>
+</section>
+
+<!-- REJECTION MODAL -->
+<div class="reject-modal-overlay" id="rejectModal">
+  <div class="reject-modal">
+    <h3>Reprovar Post</h3>
+    <p id="rejectPostTitle">Informe o motivo da reprovacao:</p>
+    <textarea id="rejectReason" placeholder="Descreva o motivo da reprovacao..."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeRejectModal()">Cancelar</button>
+      <button class="btn" style="background:var(--red);color:#fff" onclick="confirmReject()">Confirmar Reprovacao</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW OVERLAY (55% rule) -->
+<div class="review-overlay" id="reviewOverlay">
+  <h2>PLANEJAMENTO EM REVISAO</h2>
+  <p>Mais de 55% dos posts foram reprovados. O planejamento precisa ser revisado antes de enviar ao cliente.</p>
+  <div class="review-reasons" id="reviewReasons"></div>
+  <div style="display:flex;gap:12px">
+    <button class="btn btn-outline" onclick="exportFeedback()">Exportar Feedback</button>
+    <button class="btn btn-primary" onclick="closeReviewOverlay()">Entendi, Revisar</button>
+  </div>
+</div>
+
+<!-- ACTION BAR -->
+<div class="action-bar" id="actionBar">
+  <div class="info" id="actionBarInfo">0 de 0 aprovados</div>
+  <div class="actions">
+    <button class="btn-reset" onclick="resetApprovals()">Resetar Aprovacoes</button>
+    <button class="btn-send" id="btnSendClient" disabled onclick="sendToClient()">Enviar para Cliente</button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="powered">SXS Intel — Sole Experience Squad Intelligence</div>
+  <p id="footerInfo"></p>
+</footer>
+
+<script>
+// ============================================
+// RENDER ENGINE — Reads from DATA object
+// ============================================
+
+const D = DATA;
+const client = D.client || {};
+const scores = D.scores || {};
+const voice = D.brandVoice || {};
+const posts = D.posts || [];
+
+// --- NAV ---
+document.getElementById('navTag').textContent = client.company || '';
+document.getElementById('navVerdict').textContent = D.review ? D.review.verdict : '';
+document.getElementById('navMonth').textContent = client.month || '';
+
+// --- HERO ---
+document.title = 'SXS Intel — ' + (client.company || 'Dashboard');
+document.getElementById('heroCompany').textContent = client.company || '';
+document.getElementById('heroSub').textContent = (client.niche || '') + ' — ' + (client.city || '');
+document.getElementById('heroDesc').textContent = 'Analise completa de nicho, brand voice, estrategia e calendario editorial — ' + (client.month || '');
+
+const channels = client.channels || [];
+const metaHtml = [
+  '<div class="hero-meta-item"><span class="dot"></span>' + (client.niche || '') + '</div>',
+  '<div class="hero-meta-item"><span class="dot"></span>' + (client.city || '') + '</div>',
+  '<div class="hero-meta-item"><span class="dot"></span>' + (client.postCount || 0) + ' posts · ' + (client.split || '') + '</div>',
+  '<div class="hero-meta-item"><span class="dot"></span>Canais: ' + channels.join(' · ') + '</div>'
+].join('');
+document.getElementById('heroMeta').innerHTML = metaHtml;
+
+// --- VERDICT BAR ---
+if (D.review) {
+  const r = D.review;
+  document.getElementById('verdictBar').innerHTML = `
+    <div class="label">${r.verdict} — ${client.postCount || posts.length} posts prontos para producao</div>
+    <div class="stats">
+      <div class="stat">QA Score: <b>${r.percentage}%</b></div>
+      <div class="stat">Compliance: <b>${r.complianceOAB}</b></div>
+      <div class="stat">Split: <b>${client.split || ''}</b></div>
+    </div>`;
+}
+
+// --- SCORES ---
+function scoreColor(val) {
+  if (val >= 60) return 'var(--green)';
+  if (val >= 40) return 'var(--yellow)';
+  return 'var(--red)';
+}
+function scoreBadge(val) {
+  if (val >= 60) return '<span class="badge badge-bom">Bom</span>';
+  if (val >= 40) return '<span class="badge badge-mod">Moderado</span>';
+  return '<span class="badge badge-low">Iniciante</span>';
+}
+
+const scoreEntries = [
+  { key: 'v1', main: false },
+  { key: 'v2', main: false },
+  { key: 'v3', main: false },
+  { key: 'general', main: true }
+];
+let scoreHtml = '';
+scoreEntries.forEach(e => {
+  const s = scores[e.key] || {};
+  const val = s.score || 0;
+  const label = s.label || e.key;
+  const extraClass = e.main ? ' main' : '';
+  const classInfo = e.main && scores.classification ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px">${scores.classification}</div>` : '';
+  const barBg = e.main ? 'background:linear-gradient(90deg,var(--orange),var(--orange-light))' : 'background:' + scoreColor(val);
+  scoreHtml += `<div class="score-card${extraClass}">
+    <div class="sc-label">${label}</div>
+    <div class="sc-val" style="color:${scoreColor(val)}">${val}<small>/100</small></div>
+    ${scoreBadge(val)}${classInfo}
+    <div class="sc-bar"><div class="sc-bar-fill" style="width:${val}%;${barBg}"></div></div>
+  </div>`;
+});
+document.getElementById('scoreGrid').innerHTML = scoreHtml;
+
+// --- BRAND VOICE ---
+document.getElementById('voiceTone').textContent = voice.tone || '';
+
+const dims = voice.dimensions || {};
+let dimHtml = '';
+Object.entries(dims).forEach(([k, v]) => {
+  const pct = v * 10;
+  dimHtml += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+    <span style="width:100px;font-size:12px;color:var(--text-muted);text-transform:capitalize">${k}</span>
+    <div style="flex:1;height:6px;background:var(--bg-card-alt);border-radius:3px;overflow:hidden">
+      <div style="height:100%;width:${pct}%;background:var(--orange);border-radius:3px"></div>
+    </div>
+    <span style="font-size:12px;font-weight:700;width:30px;text-align:right">${v}/10</span>
+  </div>`;
+});
+document.getElementById('voiceDimensions').innerHTML = dimHtml;
+
+const keywords = voice.keywords || [];
+const avoid = voice.avoid || [];
+document.getElementById('voiceGrid').innerHTML = `
+  <div class="voice-card">
+    <h4>Palavras-Chave</h4>
+    <div class="tags">${keywords.map(w => '<span class="t t-do">' + w + '</span>').join('')}</div>
+  </div>
+  <div class="voice-card">
+    <h4>Evitar</h4>
+    <div class="tags">${avoid.map(w => '<span class="t t-dont">' + w + '</span>').join('')}</div>
+  </div>
+  <div class="voice-card">
+    <h4>Tom Geral</h4>
+    <div style="font-size:12px;color:var(--text-muted);line-height:1.6">${voice.tone || ''}</div>
+    <div style="margin-top:10px"><canvas id="voiceDonut" height="120"></canvas></div>
+  </div>`;
+
+// --- COMPETITORS ---
+const competitors = D.competitors || [];
+const toneBadges = {
+  default: 'badge-blue'
+};
+let compHtml = '';
+competitors.forEach(c => {
+  compHtml += `<tr>
+    <td class="hl">${c.name}</td>
+    <td>${c.fullName || ''}</td>
+    <td><b>${c.followers}</b></td>
+    <td>${c.posts ? c.posts.toLocaleString('pt-BR') : ''}</td>
+    <td><span class="badge badge-blue">${c.tone}</span></td>
+    <td>${c.relevance}</td>
+  </tr>`;
+});
+document.getElementById('competitorsBody').innerHTML = compHtml;
+
+// --- AUDIENCE ---
+const audience = D.audience || [];
+const personaLabels = ['Primario','Secundario','Terciario','Quaternario'];
+let audHtml = '';
+audience.forEach((a, i) => {
+  audHtml += `<div class="aud-card">
+    <div class="aud-label">${personaLabels[i] || 'Persona ' + (i+1)}</div>
+    <h4>${a.name}, ${a.age}</h4>
+    <p>${a.profile}</p>
+    <div class="trigger">${a.trigger}</div>
+    <div class="channel">${a.channel}</div>
+  </div>`;
+});
+document.getElementById('audienceGrid').innerHTML = audHtml;
+
+// --- PILLARS ---
+const pillars = D.pillars || [];
+let pillarHtml = '';
+pillars.forEach(p => {
+  pillarHtml += `<div class="pillar-card" style="border-top-color:${p.color}">
+    <h4 style="color:${p.color}">${p.name} — ${p.weight}%</h4>
+    <p>${p.posts} posts</p>
+    <div style="height:4px;background:var(--bg-card-alt);border-radius:2px;overflow:hidden">
+      <div style="height:100%;width:${p.weight}%;background:${p.color};border-radius:2px"></div>
+    </div>
+  </div>`;
+});
+document.getElementById('pillarsGrid').innerHTML = pillarHtml;
+
+// --- GAPS ---
+const gaps = D.gaps || [];
+let gapHtml = '';
+gaps.forEach(g => {
+  const isAddressing = g.status === 'addressing';
+  const iconBg = isAddressing ? 'var(--yellow-dim)' : 'var(--red-dim)';
+  const iconColor = isAddressing ? 'var(--yellow)' : 'var(--red)';
+  const statusTag = isAddressing ? '<span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;background:var(--green-dim);color:var(--green);text-transform:uppercase;letter-spacing:0.5px;margin-left:8px">Endereçado neste plano</span>' : '';
+  gapHtml += `<div class="gap-item">
+    <div class="gap-icon" style="background:${iconBg};color:${iconColor}">${g.id}</div>
+    <div class="gap-content">
+      <div class="title">${g.gap}${statusTag}</div>
+      <div class="impact">${g.impact}</div>
+      <div class="solution">${g.solution}</div>
+    </div>
+  </div>`;
+});
+document.getElementById('gapsList').innerHTML = gapHtml;
+
+// --- OPPORTUNITIES ---
+const opps = D.opportunities || [];
+let oppHtml = '';
+opps.forEach(o => {
+  oppHtml += `<div class="gap-item">
+    <div class="gap-icon" style="background:var(--green-dim);color:var(--green)">${o.id}</div>
+    <div class="gap-content">
+      <div class="title">${o.opp}</div>
+      <div class="solution">Potencial: ${o.potential} — ${o.timeline}</div>
+    </div>
+  </div>`;
+});
+document.getElementById('oppsList').innerHTML = oppHtml;
+
+// --- KPIS ---
+document.getElementById('kpiTitle').textContent = 'KPIs e Metas — ' + (client.month || '');
+const kpis = D.kpis || [];
+let kpiHtml = '';
+kpis.forEach(k => {
+  kpiHtml += `<div class="kpi-item">
+    <span>${k.metric}</span>
+    <span class="target">Meta: ${k.target}</span>
+    <span class="baseline">Baseline: ${k.baseline}</span>
+  </div>`;
+});
+document.getElementById('kpiList').innerHTML = kpiHtml;
+
+// --- CALENDAR TITLE ---
+document.getElementById('calendarTitle').textContent = 'Calendario Editorial — ' + (client.month || '');
+
+// --- CHANNEL ANALYSIS ---
+if (D.channelAnalysis && D.channelAnalysis.length > 0) {
+  document.getElementById('channelSection').style.display = 'block';
+  const channelIcons = {'Instagram (Feed)':'📸','Instagram (Reels)':'🎬','TikTok':'🎵','Site/Blog':'🌐'};
+  const channelColors = {'Instagram (Feed)':'var(--purple)','Instagram (Reels)':'#e040fb','TikTok':'var(--blue)','Site/Blog':'var(--green)'};
+  let chHtml = '';
+  D.channelAnalysis.forEach(ch => {
+    const icon = channelIcons[ch.channel] || '📱';
+    const color = channelColors[ch.channel] || 'var(--orange)';
+    chHtml += `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;border-top:3px solid ${color}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <span style="font-size:20px">${icon}</span>
+        <h4 style="font-size:14px;font-weight:700;color:${color}">${ch.channel}</h4>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:10px">${ch.role}</p>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:11px"><span style="color:var(--text-dim)">Tom:</span> <span style="color:var(--text)">${ch.tone}</span></div>
+        <div style="font-size:11px"><span style="color:var(--text-dim)">Frequencia:</span> <span style="color:var(--orange);font-weight:600">${ch.frequency}</span></div>
+        <div style="font-size:11px"><span style="color:var(--text-dim)">Formatos:</span> <span style="color:var(--text)">${ch.formats}</span></div>
+        <div style="font-size:11px"><span style="color:var(--text-dim)">Planejado:</span> <span style="color:var(--green);font-weight:700">${ch.postsPlanned} publicacoes</span></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('channelGrid').innerHTML = chHtml;
+}
+
+// --- BLOG ARTICLES (inside Blog tab) ---
+if (D.blogArticles && D.blogArticles.length > 0) {
+  document.getElementById('calBlogBtn').style.display = '';
+  let blogHtml = '';
+  D.blogArticles.forEach((a, idx) => {
+    const sourcePost = posts.find(p => p.id === a.derivedFrom);
+    const sourceTitle = sourcePost ? sourcePost.title : 'Post #' + a.derivedFrom;
+    const hasBody = a.body && a.body.trim().length > 0;
+    blogHtml += `<div class="blog-card" style="grid-column:1/-1">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div style="font-size:10px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:1px">Artigo #${a.id}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${a.keywords.split(', ').map(k => '<span style="font-size:10px;padding:2px 8px;background:var(--blue-dim);color:var(--blue);border-radius:10px">' + k + '</span>').join('')}</div>
+        <div style="font-size:10px;color:var(--text-dim);margin-left:auto">Derivado do Post #${a.derivedFrom}</div>
+      </div>
+      <h4 style="font-size:16px;font-weight:700;margin-bottom:8px">${a.title}</h4>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">${a.format}</div>`;
+    if (hasBody) {
+      const bodyHtml = a.body
+        .replace(/^### (.*$)/gm, '<h4 style="font-size:13px;font-weight:700;color:var(--orange);margin:16px 0 8px">$1</h4>')
+        .replace(/^## (.*$)/gm, '<h3 style="font-size:15px;font-weight:700;color:var(--text);margin:20px 0 10px;padding-top:12px;border-top:1px solid var(--border)">$1</h3>')
+        .replace(/^# (.*$)/gm, '')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n\n/g, '</p><p style="margin-bottom:10px">')
+        .replace(/\n/g, '<br>');
+      blogHtml += `<div id="blogBody${idx}" style="display:none;margin-top:16px;padding:20px;background:var(--bg-card-alt);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text-muted);line-height:1.8"><p style="margin-bottom:10px">${bodyHtml}</p></div>
+      <button onclick="var el=document.getElementById('blogBody${idx}');if(el.style.display==='none'){el.style.display='block';this.textContent='Recolher artigo';}else{el.style.display='none';this.textContent='Ler artigo completo';}" style="margin-top:10px;background:none;border:1px solid var(--green);color:var(--green);padding:6px 16px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">Ler artigo completo</button>`;
+    } else {
+      blogHtml += `<div style="margin-top:10px;padding:12px;background:var(--bg-card-alt);border-radius:var(--radius-sm);font-size:11px;color:var(--text-dim);font-style:italic">Redacao pendente — artigo sera gerado pelo pipeline.</div>`;
+    }
+    blogHtml += `</div>`;
+  });
+  document.getElementById('blogContent').innerHTML = blogHtml;
+}
+
+// --- STORIES (inside Stories tab) ---
+if (D.stories && D.stories.length > 0) {
+  let stHtml = '';
+  D.stories.forEach(series => {
+    stHtml += `<div class="story-card">
+      <h4>${series.title}</h4>
+      <div class="story-freq">${series.frequency} | ${series.hookFramework}</div>`;
+    if (series.weeks && series.weeks.length > 0) {
+      series.weeks.forEach(w => {
+        stHtml += `<div class="story-week"><strong>Semana ${w.week}:</strong><br>`;
+        if (w.stories && w.stories.length > 0) {
+          w.stories.forEach(s => {
+            const interTag = s.interaction ? ` <span style="color:var(--purple);font-size:10px">[${s.interaction}]</span>` : '';
+            stHtml += `<span style="color:var(--orange);font-size:10px;font-weight:600">${s.type}</span> — ${s.content}${interTag}<br>`;
+          });
+        }
+        stHtml += `</div>`;
+      });
+    }
+    stHtml += `</div>`;
+  });
+  document.getElementById('storiesContent').innerHTML = stHtml;
+}
+
+// --- LINKEDIN POSTS (inside LinkedIn tab) ---
+if (D.linkedinPosts && D.linkedinPosts.length > 0) {
+  document.getElementById('calLinkedinBtn').style.display = '';
+  let liHtml = '';
+  D.linkedinPosts.forEach((lp, idx) => {
+    const sourcePost = posts.find(p => p.id === lp.derivedFrom);
+    const sourceTitle = sourcePost ? sourcePost.title : (lp.derivedFrom ? 'Post #' + lp.derivedFrom : '');
+    const hasBody = lp.body && lp.body.trim().length > 0;
+    liHtml += `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;border-left:3px solid var(--blue)">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <span style="font-size:18px">💼</span>
+        <div style="font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:1px">LinkedIn Post #${lp.id || (idx+1)}</div>
+        ${lp.framework ? '<span style="font-size:9px;font-weight:600;padding:3px 8px;border-radius:10px;background:var(--purple-dim);color:var(--purple)">' + lp.framework + '</span>' : ''}
+        ${sourceTitle ? '<div style="font-size:10px;color:var(--text-dim);margin-left:auto">Derivado: ' + sourceTitle + '</div>' : ''}
+      </div>
+      <h4 style="font-size:16px;font-weight:700;margin-bottom:8px">${lp.title}</h4>`;
+    if (lp.hook) {
+      liHtml += `<div style="font-size:12px;color:var(--orange);font-weight:600;margin-bottom:8px;font-style:italic">"${lp.hook}"</div>`;
+    }
+    if (hasBody) {
+      const bodyHtml = lp.body
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n\n/g, '</p><p style="margin-bottom:10px">')
+        .replace(/\n/g, '<br>');
+      liHtml += `<div style="margin-top:12px;padding:16px;background:var(--bg-card-alt);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text-muted);line-height:1.8"><p style="margin-bottom:10px">${bodyHtml}</p></div>`;
+    } else {
+      liHtml += `<div style="margin-top:10px;padding:12px;background:var(--bg-card-alt);border-radius:var(--radius-sm);font-size:11px;color:var(--text-dim);font-style:italic">Redacao pendente — post sera gerado pelo pipeline.</div>`;
+    }
+    if (lp.hashtags) {
+      liHtml += `<div style="margin-top:8px;font-size:11px;color:var(--blue);opacity:0.7">${lp.hashtags}</div>`;
+    }
+    liHtml += `</div>`;
+  });
+  document.getElementById('linkedinContent').innerHTML = liHtml;
+} else {
+  document.getElementById('calLinkedinBtn').style.display = 'none';
+}
+
+// --- HIDE EMPTY TABS ---
+if (!D.blogArticles || D.blogArticles.length === 0) {
+  document.getElementById('calBlogBtn').style.display = 'none';
+}
+
+// --- CALENDAR FEED COUNT ---
+document.getElementById('calFeedCount').textContent = posts.length;
+
+// --- FOOTER ---
+document.getElementById('footerInfo').textContent =
+  'Gerado em ' + (D.generatedAt || new Date().toLocaleDateString('pt-BR')) +
+  ' | Pipeline: @flavio → @debora → @rapha → @iza → @maykon → @nay';
+
+// ============================================
+// APPROVAL SYSTEM
+// ============================================
+const storageKey = 'sxs-approval-' + (client.slug || 'default');
+let approvalState = loadApprovalState();
+
+function loadApprovalState() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return {};
+}
+
+function saveApprovalState() {
+  localStorage.setItem(storageKey, JSON.stringify(approvalState));
+}
+
+// ============================================
+// RENDER POSTS
+// ============================================
+let currentCalView = 'aprovados';
+
+function getFormatClass(format) {
+  if (format.includes('Reel') || format.includes('Video') || format.includes('video')) return 'pt-video';
+  if (format.includes('Carrossel') || format.includes('carrossel')) return 'pt-carousel';
+  return 'pt-static';
+}
+
+function getFormatLabel(format) {
+  if (format.includes('Reel') || format.includes('Video') || format.includes('video')) return 'VIDEO';
+  if (format.includes('Carrossel') || format.includes('carrossel')) return 'CARROSSEL';
+  return 'ESTATICO';
+}
+
+function renderFeedPosts() {
+  const el = document.getElementById('feedPosts');
+  el.innerHTML = posts.map((p, i) => {
+    const state = approvalState[i];
+
+    if (currentCalView === 'analise' && (!state || state.status !== 'rejected')) return '';
+    if (currentCalView === 'aprovados' && state && state.status === 'rejected') return '';
+
+    const isHighlight = p.highlight ? ' highlight' : '';
+    const qaColor = p.qaScore >= 48 ? 'var(--green)' : p.qaScore >= 45 ? 'var(--text)' : 'var(--yellow)';
+    const statusBadge = p.qaStatus === 'approved' ? '<span class="badge badge-green">Aprovado</span>'
+      : p.qaStatus === 'approved_with_adjustments' ? '<span class="badge badge-yellow">Ajuste menor</span>'
+      : '<span class="badge badge-orange">' + (p.qaStatus || '') + '</span>';
+
+    let html = `<div class="post-card${isHighlight}" id="post-card-${i}" style="${state && state.status === 'approved' ? 'border-color:var(--green);' : ''}">
+      <div class="post-header">
+        <span class="post-date">${p.date} (${p.day})</span>
+        <span class="post-type ${getFormatClass(p.format)}">${getFormatLabel(p.format)}</span>
+        <span class="post-type" style="background:var(--bg-card-alt);color:var(--text-dim)">${p.format}</span>
+        <span class="post-pillar">${p.pillar}</span>
+        <span class="post-qa" style="color:${qaColor}">${p.qaScore}/${p.qaMax}</span>
+        ${statusBadge}
+      </div>
+      <div class="post-headline">#${p.id} — ${p.title}</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Canal: ${p.channel}</div>`;
+
+    // --- SLIDES (carousels) ---
+    if (p.slides && p.slides.length > 0) {
+      const tagColors = {STOP:'var(--red)',TEACH:'var(--blue)',VALUE:'var(--orange)',CTA:'var(--green)'};
+      const tagDims = {STOP:'var(--red-dim)',TEACH:'var(--blue-dim)',VALUE:'var(--orange-dim)',CTA:'var(--green-dim)'};
+      html += `<div style="margin:12px 0">
+        <div style="font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">Conteudo por Slide</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+        ${p.slides.map(s => {
+          const tc = tagColors[s.tag] || 'var(--blue)';
+          const td = tagDims[s.tag] || 'var(--blue-dim)';
+          return `<div style="background:var(--bg-card-alt);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;border-top:2px solid ${tc}">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--text-dim)">${s.num}</span>
+              <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:0.5px;background:${td};color:${tc}">${s.tag}</span>
+            </div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px">${s.title}</div>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.6;white-space:pre-line">${s.body}</div>
+          </div>`;
+        }).join('')}
+        </div>
+      </div>`;
+    }
+
+    // --- CARD TEXT (static posts) ---
+    if (p.cardText) {
+      html += `<div style="margin:12px 0;background:var(--bg-card-alt);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;white-space:pre-line;font-size:13px;color:var(--text);line-height:1.7">
+        <div style="font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">Texto do Card</div>
+        ${p.cardText}
+      </div>`;
+    }
+
+    // --- CAPTION (all posts) ---
+    if (p.caption) {
+      html += `<div style="margin:16px 0;background:linear-gradient(135deg,#1a1510,#1e1812);border:1px solid var(--orange);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--orange),var(--orange-light))"></div>
+        <div style="font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">Legenda do Post</div>
+        <div class="post-caption" id="cap${i}" style="font-size:13px;color:var(--text-muted);line-height:1.8;white-space:pre-line">${p.caption}</div>
+        <button class="post-toggle" onclick="toggleCaption(${i})" style="color:var(--orange-light)">Recolher legenda</button>
+      </div>`;
+    }
+
+    // --- SCRIPT (videos) ---
+    if (p.script && p.script.length > 0) {
+      html += `<div style="margin:12px 0">
+        <div style="font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">Roteiro do Video</div>
+        <table style="width:100%;font-size:11px;border-collapse:collapse;background:var(--bg-card-alt);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">
+          <thead><tr>
+            <th style="background:var(--bg-hover);padding:8px 10px;text-align:left;font-weight:600;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Tempo</th>
+            <th style="background:var(--bg-hover);padding:8px 10px;text-align:left;font-weight:600;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Acao</th>
+            <th style="background:var(--bg-hover);padding:8px 10px;text-align:left;font-weight:600;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Texto</th>
+          </tr></thead>
+          <tbody>${p.script.map(s => `<tr>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--border);color:var(--orange);font-family:'JetBrains Mono',monospace;font-weight:600;white-space:nowrap">${s.time}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--border);color:var(--text);font-weight:600">${s.action}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--border);color:var(--text-muted);line-height:1.5">${s.text}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    }
+
+    // --- HASHTAGS ---
+    if (p.hashtags) {
+      html += `<div style="margin-top:8px;font-size:11px;color:var(--orange);opacity:0.7">${p.hashtags}</div>`;
+    }
+
+    // Show rejection reason
+    if (state && state.status === 'rejected' && state.reason) {
+      html += `<div class="rejection-reason"><strong>Motivo da Reprovacao</strong>${state.reason}</div>`;
+    }
+
+    // Approval actions
+    html += `<div class="post-approval-actions" id="actions-${i}">`;
+    if (!state || state.status === 'pending') {
+      html += `
+        <button class="btn-sm btn-approve-sm" onclick="approvePost(${i})">Aprovar</button>
+        <button class="btn-sm btn-reject-sm" onclick="openRejectModal(${i})">Reprovar</button>`;
+    } else if (state.status === 'approved') {
+      html += `
+        <span class="approved-badge">&#10003; Aprovado</span>
+        <button class="btn-sm btn-undo-sm" onclick="undoApproval(${i})">Desfazer</button>`;
+    } else if (state.status === 'rejected') {
+      html += `
+        <span class="rejected-badge">&#10007; Reprovado</span>
+        <button class="btn-sm btn-undo-sm" onclick="undoApproval(${i})">Desfazer</button>`;
+    }
+    html += `</div></div>`;
+    return html;
+  }).join('');
+}
+
+function renderApprovalProgress() {
+  const total = posts.length;
+  const approved = Object.values(approvalState).filter(s => s.status === 'approved').length;
+  const rejected = Object.values(approvalState).filter(s => s.status === 'rejected').length;
+  const pending = total - approved - rejected;
+
+  const pctApproved = (approved / total) * 100;
+  const pctRejected = (rejected / total) * 100;
+  const pctPending = (pending / total) * 100;
+
+  document.getElementById('approvalProgress').innerHTML = `
+    <div class="approval-stats">
+      <div class="approval-stat"><span class="dot-green"></span> ${approved} Aprovados</div>
+      <div class="approval-stat"><span class="dot-yellow"></span> ${pending} Pendentes</div>
+      <div class="approval-stat"><span class="dot-red"></span> ${rejected} Reprovados</div>
+    </div>
+    <div class="approval-bar-outer">
+      <div class="approval-bar-green" style="width:${pctApproved}%"></div>
+      <div class="approval-bar-red" style="width:${pctRejected}%"></div>
+      <div class="approval-bar-gray" style="width:${pctPending}%"></div>
+    </div>`;
+
+  document.getElementById('actionBar').style.display = 'flex';
+  document.getElementById('actionBarInfo').textContent = `${approved} de ${total} aprovados`;
+  document.getElementById('btnSendClient').disabled = approved !== total;
+  document.getElementById('btnAnalise').textContent = `Em Analise (${rejected})`;
+
+  if (rejected / total >= 0.55) showReviewOverlay();
+}
+
+function approvePost(index) {
+  approvalState[index] = { status: 'approved', timestamp: Date.now() };
+  saveApprovalState();
+  refreshView();
+}
+
+let pendingRejectIndex = null;
+function openRejectModal(index) {
+  pendingRejectIndex = index;
+  document.getElementById('rejectPostTitle').textContent = 'Reprovar: "' + posts[index].title + '"';
+  document.getElementById('rejectReason').value = '';
+  document.getElementById('rejectModal').classList.add('show');
+}
+function closeRejectModal() {
+  pendingRejectIndex = null;
+  document.getElementById('rejectModal').classList.remove('show');
+}
+function confirmReject() {
+  if (pendingRejectIndex === null) return;
+  const reason = document.getElementById('rejectReason').value.trim();
+  if (!reason) { document.getElementById('rejectReason').style.borderColor = 'var(--red)'; return; }
+  approvalState[pendingRejectIndex] = { status: 'rejected', reason: reason, timestamp: Date.now() };
+  saveApprovalState();
+  closeRejectModal();
+  refreshView();
+}
+function undoApproval(index) {
+  delete approvalState[index];
+  saveApprovalState();
+  refreshView();
+}
+function resetApprovals() {
+  if (!confirm('Tem certeza que deseja resetar todas as aprovacoes?')) return;
+  approvalState = {};
+  localStorage.removeItem(storageKey);
+  refreshView();
+}
+function sendToClient() {
+  const total = posts.length;
+  const approved = Object.values(approvalState).filter(s => s.status === 'approved').length;
+  if (approved === total) alert('Planejamento enviado para o cliente com sucesso!');
+}
+
+function switchCalView(view) {
+  currentCalView = view;
+  document.querySelectorAll('#navTabs button').forEach(b => b.classList.remove('active'));
+  if (view === 'aprovados') {
+    document.querySelectorAll('#navTabs button')[0].classList.add('active');
+  } else {
+    document.getElementById('btnAnalise').classList.add('active');
+  }
+  refreshView();
+}
+
+function switchCal(tab) {
+  document.querySelectorAll('.cal-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('#calTabs button').forEach(b => b.classList.remove('active'));
+  const tabId = 'cal' + tab.charAt(0).toUpperCase() + tab.slice(1);
+  document.getElementById(tabId).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showReviewOverlay() {
+  const el = document.getElementById('reviewReasons');
+  const rejected = Object.entries(approvalState).filter(([k,v]) => v.status === 'rejected');
+  el.innerHTML = rejected.map(([idx, v]) => {
+    const p = posts[parseInt(idx)];
+    return `<div class="reason-item"><span class="post-ref">#${p.id} ${p.date}</span>${v.reason}</div>`;
+  }).join('');
+  document.getElementById('reviewOverlay').classList.add('show');
+}
+function closeReviewOverlay() { document.getElementById('reviewOverlay').classList.remove('show'); }
+
+function exportFeedback() {
+  const rejected = Object.entries(approvalState).filter(([k,v]) => v.status === 'rejected');
+  let text = 'FEEDBACK DE REVISAO — SXS Intel\n';
+  text += 'Cliente: ' + (client.company || '') + '\n';
+  text += 'Mes: ' + (client.month || '') + '\n';
+  text += '================================\n\n';
+  rejected.forEach(([idx, v]) => {
+    const p = posts[parseInt(idx)];
+    text += `[#${p.id} ${p.date}] ${p.title}\nMotivo: ${v.reason}\n\n`;
+  });
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'sxs-feedback-' + (client.slug || 'revisao') + '.txt';
+  a.click(); URL.revokeObjectURL(url);
+  closeReviewOverlay();
+}
+
+function refreshView() {
+  renderFeedPosts();
+  renderApprovalProgress();
+}
+
+function toggleCaption(i) {
+  const el = document.getElementById('cap'+i);
+  const btn = el?.parentElement?.querySelector('.post-toggle');
+  if (el) {
+    el.classList.toggle('collapsed');
+    if (btn) btn.textContent = el.classList.contains('collapsed') ? 'Ver legenda completa' : 'Recolher legenda';
+  }
+}
+
+// --- BRAND VISUAL IDENTITY ---
+if (D.brandVisual) {
+  const bv = D.brandVisual;
+  const section = document.getElementById('brandVisualSection');
+  section.style.display = 'block';
+
+  // Color swatches
+  const palette = bv.palette || {};
+  let swatchHtml = '';
+  Object.entries(palette).forEach(([name, color]) => {
+    const textColor = isLightColor(color) ? '#000' : '#fff';
+    swatchHtml += `<div style="width:60px;text-align:center">
+      <div style="width:60px;height:60px;border-radius:10px;background:${color};border:1px solid var(--border);display:flex;align-items:center;justify-content:center">
+        <span style="font-size:8px;font-weight:700;color:${textColor};text-transform:uppercase">${name}</span>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-dim);margin-top:4px">${color}</div>
+    </div>`;
+  });
+  document.getElementById('colorSwatches').innerHTML = swatchHtml;
+  document.getElementById('visualRationale').textContent = bv.rationale || '';
+
+  // Fonts
+  const fonts = bv.fonts || {};
+  let fontHtml = '';
+  if (fonts.headings) fontHtml += `<div style="margin-bottom:10px"><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Titulos:</span><div style="font-size:14px;font-weight:700;margin-top:4px">${fonts.headings}</div></div>`;
+  if (fonts.body) fontHtml += `<div style="margin-bottom:10px"><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Corpo:</span><div style="font-size:14px;margin-top:4px">${fonts.body}</div></div>`;
+  document.getElementById('visualFonts').innerHTML = fontHtml;
+  document.getElementById('visualStyle').innerHTML = '<span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Estilo:</span><div style="margin-top:4px">' + (bv.style || '') + '</div>';
+}
+
+function isLightColor(hex) {
+  const c = hex.replace('#','');
+  const r = parseInt(c.substr(0,2),16);
+  const g = parseInt(c.substr(2,2),16);
+  const b = parseInt(c.substr(4,2),16);
+  return (r*299 + g*587 + b*114) / 1000 > 128;
+}
+
+// --- INIT ---
+refreshView();
+
+// ============================================
+// CHARTS
+// ============================================
+Chart.defaults.color = '#8a8694';
+Chart.defaults.borderColor = '#2a2a38';
+Chart.defaults.font.family = 'Inter';
+
+// Radar chart
+new Chart(document.getElementById('radarChart'), {
+  type:'radar',
+  data:{
+    labels:['Redes Sociais','SEO On-Page','SEO Local','Video','Blog','Autoridade'],
+    datasets:[{
+      label: client.company || 'Cliente',
+      data:[
+        scores.v1 ? scores.v1.score : 0,
+        scores.v2 ? Math.round(scores.v2.score * 0.8) : 0,
+        scores.v2 ? Math.round(scores.v2.score * 0.95) : 0,
+        scores.v2 ? Math.round(scores.v2.score * 1.05) : 0,
+        scores.v3 ? Math.round(scores.v3.score * 0.65) : 0,
+        scores.general ? Math.round(scores.general.score * 1.4) : 0
+      ],
+      backgroundColor:'rgba(255,140,0,0.12)',
+      borderColor:'#ff8c00', borderWidth:2,
+      pointBackgroundColor:'#ff8c00', pointRadius:4
+    }]
+  },
+  options:{
+    scales:{r:{min:0,max:100,ticks:{stepSize:25,display:false},grid:{color:'#2a2a38'},angleLines:{color:'#2a2a38'},pointLabels:{font:{size:10}}}},
+    plugins:{legend:{position:'bottom',labels:{padding:16,usePointStyle:true,pointStyle:'circle',font:{size:11}}}}
+  }
+});
+
+// Vertical bar chart
+new Chart(document.getElementById('verticalChart'), {
+  type:'bar',
+  data:{
+    labels:[
+      scores.v1 ? scores.v1.label : 'V1',
+      scores.v2 ? scores.v2.label : 'V2',
+      scores.v3 ? scores.v3.label : 'V3'
+    ],
+    datasets:[{
+      label:'Score',
+      data:[
+        scores.v1 ? scores.v1.score : 0,
+        scores.v2 ? scores.v2.score : 0,
+        scores.v3 ? scores.v3.score : 0
+      ],
+      backgroundColor:[scoreColor(scores.v1?.score||0)+'40', scoreColor(scores.v2?.score||0)+'40', scoreColor(scores.v3?.score||0)+'40'],
+      borderColor:[scoreColor(scores.v1?.score||0), scoreColor(scores.v2?.score||0), scoreColor(scores.v3?.score||0)],
+      borderWidth:1, borderRadius:6
+    }]
+  },
+  options:{indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:'#1a1a24'}},y:{grid:{display:false}}},plugins:{legend:{display:false}}}
+});
+
+// Voice donut (dimension proportions)
+const dimValues = Object.values(dims);
+const dimLabels = Object.keys(dims).map(k => k.charAt(0).toUpperCase() + k.slice(1));
+if (document.getElementById('voiceDonut') && dimValues.length > 0) {
+  new Chart(document.getElementById('voiceDonut'), {
+    type:'doughnut',
+    data:{
+      labels: dimLabels,
+      datasets:[{data:dimValues, backgroundColor:['#60a5fa','#34d399','#ff8c00','#fbbf24','#a78bfa'], borderWidth:0, spacing:3, borderRadius:4}]
+    },
+    options:{cutout:'65%',plugins:{legend:{position:'right',labels:{padding:8,usePointStyle:true,pointStyle:'circle',font:{size:9}}}}}
+  });
+}
+
+// Pillar donut
+if (pillars.length > 0) {
+  // Create canvas dynamically in first pillar card's parent
+  const pillarContainer = document.getElementById('pillarsGrid');
+  if (pillarContainer) {
+    const chartDiv = document.createElement('div');
+    chartDiv.className = 'pillar-card';
+    chartDiv.style.borderTopColor = 'var(--orange)';
+    chartDiv.innerHTML = '<h4>Split por Pilar</h4><canvas id="pillarDonut" height="200"></canvas>';
+    // Replace last pillar with chart if more than 3 pillars, otherwise append
+    pillarContainer.appendChild(chartDiv);
+
+    new Chart(document.getElementById('pillarDonut'), {
+      type:'doughnut',
+      data:{
+        labels: pillars.map(p => p.name),
+        datasets:[{data: pillars.map(p => p.posts), backgroundColor: pillars.map(p => p.color), borderWidth:0}]
+      },
+      options:{
+        responsive:true, cutout:'65%',
+        plugins:{legend:{position:'bottom',labels:{color:'#8a8694',font:{size:10},padding:8}}}
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>
